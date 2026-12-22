@@ -319,6 +319,18 @@ body.t3 .go-cue{display:none}body.t3 .hero-top{margin-bottom:0}body.t3 .card.go 
 .ext{flex:1;min-width:0}.ext b{display:block;font-size:clamp(16px,5vw,21px);line-height:1.3;white-space:nowrap}.ext small{font-size:14px;opacity:.9}
 .exg{font-size:30px;font-weight:900;opacity:.9}
 .exbtn:active{transform:scale(.98)}
+
+/* ---------- v10: folding settings ---------- */
+.card.fold{padding-top:14px;padding-bottom:14px}
+.card.fold>.sec-title{cursor:pointer;margin:0;user-select:none}
+.card.fold>.sec-title:after{content:"›";margin-left:auto;font-size:26px;line-height:1;color:var(--sub);transition:transform .2s}
+.card.fold.open>.sec-title:after{transform:rotate(90deg)}
+.card.fold.open>.sec-title{margin-bottom:12px}
+.card.fold:not(.open)>:not(.sec-title){display:none!important}
+.card.fold{margin-bottom:10px}
+.switch .t{min-width:0}
+.switch:has(input[type=time]){flex-wrap:wrap;row-gap:6px}.switch:has(input[type=time]) .t{flex-basis:100%}
+.switch input[type=time]{width:150px;flex:none;min-width:0;padding:6px 8px;font-size:16px}.switch input[type=time]+input[type=checkbox]{margin-left:auto}
 </style>
 </head>
 <body>
@@ -870,23 +882,23 @@ const BAR_UI={'疲れている・だるい':['😩','疲れた'],'時間がな�
 const barUI=b=>BAR_UI[b]||['💡',b];
 function renderPlan(){
   const p=S.plan,extra=p.ifthen.slice(1);
-  let h=`<div class="card plan-main">
+  let h=`<div class="card plan-main"><div class="sec-title"><span class="ic">🎯</span><h2>いまのプラン</h2></div>
     <div class="pm-cue">${esc(p.anchor)}${p.time?` <span>${esc(p.time)}</span>`:''}</div>
     <div class="pm-arrow">↓</div>
     <div class="pm-do">${exOf(p.type).e} ${esc(p.behavior)} ${p.minutes}分</div>
     <div class="pm-mini">🌱 しんどい日は ${esc(p.mini)}</div>
     <div class="pm-days">${DOW.map((d,i)=>`<i class="${p.days.includes(i)?'on':''}">${d}</i>`).join('')}</div>
     <div class="pm-btns"><button class="btn soft" id="editPlan">変更</button><button class="btn" id="gcal">📅 カレンダーに追加</button></div><div class="links"><button class="btn ghost sm" id="restart">🔄 しばらく休んだ → 小さく再スタート</button></div></div>
-  <div class="card"><h2>困った日の作戦</h2>
+  <div class="card"><div class="sec-title"><span class="ic">🛟</span><h2>困った日の作戦</h2></div>
     <div class="bars" id="bars">${BARRIERS.map(b=>{const c=p.coping.find(x=>x.barrier===b),[e,n]=barUI(b);return`<button class="${c?'on':''}" data-b="${esc(b)}"><span>${e}</span>${n}</button>`}).join('')}</div>
     ${p.coping.length?`<div class="cps">${p.coping.map((c,i)=>`<div class="cp"><span>${barUI(c.barrier)[0]}</span><input type="text" data-cp="${i}" value="${esc(c.plan)}"></div>`).join('')}</div>
     <p class="muted small">ホームの「😶 気が乗らない」で出てきます</p>`:`<p class="muted small">よくある日をタップ</p>`}</div>
-  <div class="card"><h2>ほかのタイミング</h2>
+  <div class="card"><div class="sec-title"><span class="ic">⏱️</span><h2>ほかのタイミング</h2></div>
     ${extra.map((x,i)=>`<div class="cp"><span>⏱</span><div style="flex:1;font-size:15.5px">${esc(x.if)} → <b>${esc(x.then)}</b></div><button class="x" data-del-it="${i+1}" aria-label="削除">✕</button></div>`).join('')}
     <div class="row" style="margin-top:6px"><input type="text" id="itIf" placeholder="いつ（例：昼休み）"><input type="text" id="itThen" placeholder="何を（例：階段）"></div>
     <button class="btn sm soft" id="addIt" style="margin-top:8px">＋ 追加</button></div>
   ${menuCard()}`;
-  ($('#planHost')||$('#app')).innerHTML=h;
+  ($('#planHost')||$('#app')).innerHTML=h;foldCards($('#planHost'));
   $('#editPlan').onclick=planSheet;$('#gcal').onclick=openGCal;
   $('#restart').onclick=()=>{S.plan.weeklyGoal=Math.max(10,Math.round(S.plan.weeklyGoal*0.5/5)*5);save();toast(`週${S.plan.weeklyGoal}分から再スタート`);go('today')};
   $('#bars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b,i=p.coping.findIndex(x=>x.barrier===k);
@@ -1148,7 +1160,13 @@ function handleAction(a){
 /* =========================================================
    設定
    ========================================================= */
-function renderSettingsPage(){renderSettings();$('#app').insertAdjacentHTML('afterbegin','<h3 class="set-h">プラン</h3><div id="planHost"></div><h3 class="set-h">通知・その他</h3>');renderPlan();}
+const OPEN=new Set();
+function foldCards(root){if(!root)return;
+  root.querySelectorAll(':scope > .card').forEach(c=>{const h=c.querySelector(':scope > .sec-title');if(!h)return;
+    const k=h.textContent.trim();c.classList.add('fold');c.classList.toggle('open',OPEN.has(k));
+    h.setAttribute('role','button');h.tabIndex=0;
+    h.onclick=()=>{const o=!c.classList.contains('open');c.classList.toggle('open',o);o?OPEN.add(k):OPEN.delete(k)}})}
+function renderSettingsPage(){renderSettings();$('#app').insertAdjacentHTML('afterbegin','<h3 class="set-h">プラン</h3><div id="planHost"></div><h3 class="set-h">通知・その他</h3>');renderPlan();foldCards($('#app'))}
 function renderSettings(){
   const n=riskCount(),N=S.notif,env=notifEnv();
   const perm='Notification' in window?Notification.permission:'unsupported';
@@ -1186,7 +1204,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-2 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-3 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettingsPage()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};
@@ -1244,7 +1262,7 @@ function renderEx(){
     if(x.type==='hiit'&&!hiitAllowed())modal(`<h2>⏱ 始める前に</h2><p>安全チェックで当てはまる項目があります。高強度の運動は、主治医の許可を得てから行いましょう。</p>
       <button class="btn pri block" id="go" style="margin-top:12px">許可を得ているので開く</button>`,(sh,close)=>{sh.querySelector('#go').onclick=()=>{close();open()}});
     else open()});
-  $('#exNotif').onclick=()=>{go('settings');setTimeout(()=>{const c=$('#exCard');c&&c.scrollIntoView({behavior:'smooth',block:'start'})},100)};
+  $('#exNotif').onclick=()=>{OPEN.add('🏃運動のお知らせ');go('settings');setTimeout(()=>{const c=$('#exCard');c&&c.scrollIntoView({behavior:'smooth',block:'start'})},100)};
   $('#safety').onclick=safetySheet;
 }
 

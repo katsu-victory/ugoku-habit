@@ -285,6 +285,23 @@ details.more summary::-webkit-details-marker{display:none}details.more summary:b
 .topbar{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:4px}
 main{padding-top:4px}
 @media (max-height:700px){.hero.compact{padding:10px 14px}.ring.sm,.ring.sm svg{width:84px!important;height:84px!important}.card.go{padding:14px 14px 4px}.big-go{padding:14px}.go-cue{margin:0 0 8px}}
+
+/* ---------- v7: daily check-in + agenda ---------- */
+.ag{all:unset;display:block;cursor:pointer;min-width:0;width:100%;color:#fff}
+.ag-h{font-size:13px;opacity:.8;font-weight:700;margin-bottom:2px}
+.ag-l{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.ag-l b{font-weight:800;margin-right:4px}.ag-l.more{opacity:.75;font-size:13px}
+.ag-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.ag-row b{min-width:48px;color:var(--brand)}
+.cond{display:flex;align-items:center;gap:4px;background:var(--surface);border-radius:16px;padding:6px 10px;margin:10px 0}
+.cond span{font-size:14px;font-weight:700;color:var(--sub);margin-right:auto;white-space:nowrap}
+.cond button{all:unset;cursor:pointer;font-size:26px;width:42px;height:40px;display:grid;place-items:center;border-radius:12px;transition:.15s}
+.cond button.on{background:var(--brandSoft);transform:scale(1.12)}
+.cond button.dim{opacity:.35;filter:grayscale(.6)}
+.btn.hl{background:#fff1d6;color:#9a5b00}
+@media (max-height:700px){.cond{margin:6px 0;padding:2px 8px}.cond button{height:34px;font-size:23px}.go-what{font-size:21px}.go-sub .btn{padding:7px 6px}.hero.compact .wk{margin-top:6px}.ag-l.more{display:none}.card.go .links .btn{padding-top:4px;padding-bottom:4px}}
+.wk .c i{background:rgba(255,255,255,.9);font-size:16px}
+.heat .cz{box-shadow:inset 0 0 0 2.5px var(--brand2)}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 2px var(--brand2)}
 </style>
 </head>
 <body>
@@ -359,6 +376,7 @@ function blank(){return{
   logs:{},srbai:[],reviews:[],wins:[],lastProgressCheck:null
 }}
 function load(){const OLD_NAMES={'自転車・エアロバイク':'自転車','筋トレ（自重・バンド）':'筋トレ','HIIT（高強度インターバル）':'HIIT','ヨガ・ストレッチ':'ストレッチ'};try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r),b=blank();if(d.plan&&OLD_NAMES[d.plan.behavior])d.plan.behavior=OLD_NAMES[d.plan.behavior];return Object.assign(b,d,{plan:Object.assign(b.plan,d.plan||{}),notif:Object.assign(b.notif,d.notif||{})})}}catch(e){}return blank()}
+function ensureExtra(){S.cond=S.cond||{};}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした（ブラウザ設定を確認）')}syncSchedule()}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
 
@@ -584,10 +602,37 @@ function weekStrip(){
   const ws=weekStart(new Date()),t=todayStr();
   return `<div class="wk">${[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i),s=ymd(d),l=S.logs[s];
     const c=l&&l.status==='full'?'f':l&&l.status==='mini'?'m':l&&l.status==='rest'?'r':(d<new Date()&&s!==t&&isPlanned(d)&&d>=parse(S.created))?'x':'';
-    return `<div class="${c} ${s===t?'t':''} ${isPlanned(d)?'p':''}"><i>${c==='f'?'✓':c==='m'?'🌱':c==='r'?'–':''}</i><span>${DOW[d.getDay()]}</span></div>`}).join('')}</div>`;
+    const cf=!c||c==='x'?(S.cond&&S.cond[s]):0;
+    return `<div class="${cf?'c':c} ${s===t?'t':''} ${isPlanned(d)?'p':''}"><i>${c==='f'?'✓':c==='m'?'🌱':c==='r'?'–':cf?COND[cf-1]:''}</i><span>${DOW[d.getDay()]}</span></div>`}).join('')}</div>`;
 }
 const NEXT_MS=[3,7,14,30,50,66,100,150,200,365];
 const CHEERS=['小さな一歩が、習慣になる','今日の5分は、未来の体力','やると決めた時点で半分勝ち','完璧より、続けること','動いたあとの自分は、ちょっと好き'];
+const COND=['😣','🙁','😐','🙂','😄'];
+function agendaMini(){
+  const a=S.agenda,t=todayStr();
+  if(!a||a.date!==t)return `<button class="ag" id="agMini"><div class="hsub">📅 予定を読み込み中…</div></button>`;
+  const ev=a.today||[];
+  if(!ev.length)return `<button class="ag" id="agMini"><div class="ag-h">📅 今日の予定</div><div class="ag-l">予定なし</div></button>`;
+  return `<button class="ag" id="agMini"><div class="ag-h">📅 今日の予定</div>${ev.slice(0,3).map(e=>`<div class="ag-l"><b>${e.hm||'終日'}</b> ${esc(e.title)}</div>`).join('')}${ev.length>3?`<div class="ag-l more">ほか${ev.length-3}件</div>`:''}</button>`;
+}
+let agBusy=false;
+async function refreshAgenda(force){
+  const a=S.agenda,t=todayStr();
+  if(agBusy||(!force&&a&&a.date===t&&Date.now()-a.at<10*60e3))return;
+  if(!PUSH_API||!swReg||!swReg.pushManager)return;
+  agBusy=true;
+  try{const sub=await swReg.pushManager.getSubscription();if(!sub)return;
+    const r=await fetch(API('agenda'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});const j=await r.json();
+    if(j.ok){const old=JSON.stringify(S.agenda&&[S.agenda.date,S.agenda.today]);S.agenda={date:j.date,today:j.today,tomorrow:j.tomorrow,at:Date.now()};
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      if(old!==JSON.stringify([j.date,j.today])&&tab==='today')render();}
+  }catch(e){}finally{agBusy=false}
+}
+function agendaSheet(){
+  const a=S.agenda||{};const li=ev=>ev&&ev.length?ev.map(e=>`<div class="ag-row"><b>${e.hm||'終日'}</b><span>${esc(e.title)}</span></div>`).join(''):'<p class="muted">予定なし</p>';
+  modal(`<h2>📅 今日</h2>${li(a.today)}<h2 style="margin-top:14px">明日</h2>${li(a.tomorrow)}
+   <button class="btn pri block" style="margin-top:14px" onclick="this.closest('.modal').remove()">閉じる</button>`);
+}
 function renderToday(){
   const t=todayStr(),d=new Date(),p=S.plan,l=S.logs[t];
   const planned=isPlanned(d),ch=chain();
@@ -604,9 +649,11 @@ function renderToday(){
         <circle cx="54" cy="54" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="11"/>
         <circle id="ringArc" cx="54" cy="54" r="${R}" fill="none" stroke="url(#rg)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
       </svg><div class="center"><b>${w.min}</b><span>/${p.weeklyGoal}分</span></div></div>
-      <div class="hero-side">
-        <div class="hsub">${pct>=1?'🎉 今週の目標達成':nextMs?`🏅 あと${nextMs-ch.count}回でバッジ`:''}</div>${p.strengthDays?`<div class="hsub">💪 筋トレ ${w.str}/${p.strengthDays}</div>`:''}</div>
+      <div class="hero-side">${S.notif.calUrl?agendaMini():`
+        <div class="hsub">${pct>=1?'🎉 今週の目標達成':nextMs?`🏅 あと${nextMs-ch.count}回でバッジ`:''}</div>${p.strengthDays?`<div class="hsub">💪 筋トレ ${w.str}/${p.strengthDays}</div>`:''}`}</div>
     </div>${weekStrip()}</section>`;
+  ensureExtra();const cv=S.cond[t];
+  h+=`<div class="cond" id="cond"><span>今日の調子</span>${COND.map((e,i)=>`<button data-v="${i+1}" class="${cv===i+1?'on':cv?'dim':''}" aria-label="調子${i+1}">${e}</button>`).join('')}</div>`;
   if(canInstall()&&!S.installDismissed){
     h+=`<div class="banner slim"><span>📲 ホーム画面に追加</span><button class="btn sm pri" id="inst">追加</button><button class="x" id="instX" aria-label="閉じる">✕</button></div>`;
   }else if(!S.notif.enabled&&!S.notif.dismissed&&('Notification' in window||isIOS)){
@@ -629,7 +676,7 @@ function renderToday(){
       <div class="go-cue">${esc(p.anchor)}${p.time?` ・ ${esc(p.time)}`:''}</div>
       <button class="btn pri big-go" id="logFull">やった！</button>
       <div class="go-sub"><button class="btn soft" id="logMini">🌱 ミニ版<small>${esc(p.mini)}</small></button><button class="btn" id="logRest">🛌 休む</button></div>
-      <div class="links"><button class="btn ghost sm" id="hard">😶 気が乗らない</button><button class="btn ghost sm" id="safety">🩺 中止の目安</button></div></div>`;
+      <div class="links"><button class="btn ghost sm" id="hard">😶 気が乗らない</button><button class="btn ghost sm ${S.cond&&S.cond[t]===1?'hl':''}" id="safety">🩺 中止の目安</button></div></div>`;
   }
   const adv=progressionAdvice(),wsKey=ymd(weekStart(d));
   if(adv&&S.lastProgressCheck!==wsKey){
@@ -651,7 +698,11 @@ function renderToday(){
   on('hard',hardDay);on('review',reviewSheet);on('nOn',()=>notifOffer());on('inst',installApp);on('instX',()=>{S.installDismissed=true;save();render()});
   on('advYes',()=>{S.plan.weeklyGoal=adv.next;S.lastProgressCheck=wsKey;save();toast(`週${adv.next}分にしました`);render()});
   on('advNo',()=>{S.lastProgressCheck=wsKey;save();render()});
-  on('safety',safetySheet);
+  on('safety',safetySheet);on('safety2',safetySheet);
+  const cd=$('#cond');cd&&(cd.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;S.cond[t]=S.cond[t]===v?undefined:v;if(!S.cond[t])delete S.cond[t];save();
+    if(S.cond[t])toast(['つらい日は休むのも大事な選択です。🩺 中止の目安も確認を','少しお疲れ。ミニ版でも十分','ふつうの日。いつもどおりで','いい調子！','絶好調！'][v-1]);render()});
+  const ag=$('#agMini');ag&&(ag.onclick=agendaSheet);
+  if(S.notif.calUrl)refreshAgenda();
   const f=$('#faces');f&&(f.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.logs[t].rpe=+b.dataset.v;save();
     toast(+b.dataset.v>=7?'がんばりました。次は少し軽めでもOK':+b.dataset.v<=3?'余裕あり！':'ちょうどいい強さです');render()});
 }
@@ -769,6 +820,7 @@ function renderProgress(){
     for(let k=0;k<7;k++){const d=addDays(st,k),s=ymd(d),l=S.logs[s];
     let c='';if(l&&l.status==='full')c='full';else if(l&&l.status==='mini')c='mini';else if(!isPlanned(d))c='rest';
     const out=d>now||d<parse(S.created);if(out&&!l)c='rest';
+    if(!(l&&(l.status==='full'||l.status==='mini'))&&S.cond&&S.cond[s])c+=' cz';
     const lab=d.getDate()===1?`<b>${d.getMonth()+1}/1</b>`:d.getDate();
     heat+=`<div class="${c} ${s===todayStr()?'today':''}" title="${s}" style="${out?'opacity:.3':''}">${lab}</div>`}}
   heat+='</div>';
@@ -780,7 +832,7 @@ function renderProgress(){
   const ch=chain();
   let pd=0,pdDone=0;for(let i=1;i<=28;i++){const d=addDays(now,-i);if(d<parse(S.created))break;if(isPlanned(d)){pd++;if(doneOf(ymd(d)))pdDone++}}
   const rate=pd?Math.round(pdDone/pd*100):null;
-  let h=`<div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>直近4週間</h2></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span></div></div>
+  let h=`<div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>直近4週間</h2></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span><span><i class="cdot"></i>調子だけ</span></div></div>
   <div class="card"><div class="sec-title"><span class="ic">🏔️</span><h2>これまでの積み重ね</h2></div><div class="stat">
     <div><b>${tot.length}</b><span>実施回数</span></div><div><b>${totalMin}</b><span>合計（分）</span></div><div><b>${rate===null?'—':rate+'%'}</b><span>予定日の実施率</span></div></div>
     ${ch.forgiven?`<p class="muted small" style="margin-top:10px">連続${ch.count}回のうち、単発のお休み${ch.forgiven}回は「2回続けて休まない」ルールで許容されています。</p>`:''}</div>
@@ -933,6 +985,7 @@ async function registerSW(){
   try{swReg=await navigator.serviceWorker.register('sw.js');
     navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.do)handleAction(d.do);if(d.pending)applyPending()});
   }catch(e){console.warn('SW登録に失敗',e)}
+  if(S.notif&&S.notif.calUrl)refreshAgenda();
   try{const r=await fetch(API('vapid'),{cache:'no-store'});if(r.ok){const j=await r.json();if(j.publicKey&&j.publicKey.length>60)SERVER=j}}catch(e){}
 }
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('ugoku',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -1105,7 +1158,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-7 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-8 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettings()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};

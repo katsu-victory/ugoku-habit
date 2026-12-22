@@ -99,6 +99,15 @@ async function handleApi(req, env, url) {
       return json({ ok: true, today: eventsOn(ics, L.date, tz).length, tomorrow: eventsOn(ics, addDay(L.date), tz).length });
     } catch (e) { return json({ ok: false, error: 'fetch' }, 200); }
   }
+  if (path === '/api/agenda') { // アプリのホームに今日・明日の予定を出す（保存済みURLを使う）
+    const row = await env.DB.prepare('SELECT tz,cal_url FROM subs WHERE endpoint=?1').bind(body.endpoint || '').first();
+    if (!row || !row.cal_url) return json({ ok: false, error: 'none' });
+    try {
+      const ics = await fetchIcs(row.cal_url);
+      const L = localNow(row.tz);
+      return json({ ok: true, date: L.date, today: eventsOn(ics, L.date, row.tz).slice(0, 20), tomorrow: eventsOn(ics, addDay(L.date), row.tz).slice(0, 20) });
+    } catch (e) { return json({ ok: false, error: 'fetch' }); }
+  }
   if (path === '/api/test') {
     const row = await env.DB.prepare('SELECT * FROM subs WHERE endpoint=?1').bind(body.endpoint || '').first();
     if (!row) return json({ error: 'not subscribed' }, 404);
@@ -136,7 +145,7 @@ export function agendaPayload(row, events, which, L) {
   if (events.length > 6) lines.push(`ほか${events.length - 6}件`);
   if (row.behavior && days.includes(dow)) lines.push(`🏃 ${row.behavior}${row.minutes}分${row.cue_time ? `（${row.cue_time}ごろ）` : ''}`);
   const head = isTomorrow ? '明日の予定' : '今日の予定';
-  return { kind: 'agenda', date: L.date, title: events.length ? `${head}（${events.length}件）` : `${head}はありません`, body: lines.join('\n') || (isTomorrow ? 'ゆっくり休みましょう' : '動くチャンスの日です') };
+  return { kind: 'agenda', date: L.date, title: events.length ? `${head}（${events.length}件）` : `${head}はありません`, body: (lines.join('\n') || (isTomorrow ? 'ゆっくり休みましょう' : '動くチャンスの日です')) + (isTomorrow ? '' : '\n👆 タップして今日の調子を記録') };
 }
 const toMin = t => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
 const WINDOW = 20; // 指定時刻から何分以内なら送るか（Cron の遅延・取りこぼし対策）

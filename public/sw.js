@@ -3,7 +3,7 @@
    - Web Push 受信（公開版：サーバーから時刻どおりに届く）
    - 通知の「やった！」「ミニ版」で、アプリを開かずに記録
    - サーバーがない環境では、定期バックグラウンド同期（対応環境のみ）で確認 */
-const CACHE='ugoku-v7';
+const CACHE='ugoku-v8';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).catch(()=>{}));self.skipWaiting()});

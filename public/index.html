@@ -764,7 +764,7 @@ function renderProgress(){
   svg+=`<line x1="${pl}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${pl-3}" y="${y(goal)+3}" text-anchor="end" style="fill:var(--warn);font-weight:700">目標</text></svg>`;
   let heat=`<div class="heat"><div class="wd"></div>${['月','火','水','木','金','土','日'].map(d=>`<div class="wd">${d}</div>`).join('')}`;
   let prevM=-1;
-  for(let wk=0;wk<12;wk++){const st=addDays(ws,-7*wk);const m=addDays(st,6).getMonth();
+  for(let wk=3;wk>=0;wk--){const st=addDays(ws,-7*wk);const m=addDays(st,6).getMonth();
     heat+=`<div class="mo">${m!==prevM?`${m+1}月`:''}</div>`;prevM=m;
     for(let k=0;k<7;k++){const d=addDays(st,k),s=ymd(d),l=S.logs[s];
     let c='';if(l&&l.status==='full')c='full';else if(l&&l.status==='mini')c='mini';else if(!isPlanned(d))c='rest';
@@ -780,7 +780,7 @@ function renderProgress(){
   const ch=chain();
   let pd=0,pdDone=0;for(let i=1;i<=28;i++){const d=addDays(now,-i);if(d<parse(S.created))break;if(isPlanned(d)){pd++;if(doneOf(ymd(d)))pdDone++}}
   const rate=pd?Math.round(pdDone/pd*100):null;
-  let h=`<div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>12週間カレンダー</h2><span class="muted small" style="margin-left:auto">新しい週が上</span></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span></div></div>
+  let h=`<div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>直近4週間</h2></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span></div></div>
   <div class="card"><div class="sec-title"><span class="ic">🏔️</span><h2>これまでの積み重ね</h2></div><div class="stat">
     <div><b>${tot.length}</b><span>実施回数</span></div><div><b>${totalMin}</b><span>合計（分）</span></div><div><b>${rate===null?'—':rate+'%'}</b><span>予定日の実施率</span></div></div>
     ${ch.forgiven?`<p class="muted small" style="margin-top:10px">連続${ch.count}回のうち、単発のお休み${ch.forgiven}回は「2回続けて休まない」ルールで許容されています。</p>`:''}</div>
@@ -1105,7 +1105,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-6 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-7 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettings()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};

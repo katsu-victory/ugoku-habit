@@ -308,6 +308,8 @@ main{padding-top:4px}
 body.t1 .hero.compact{padding:10px 14px}body.t1 .card.go{padding:12px 14px 2px}body.t1 .big-go{padding:13px}body.t1 .go-cue{margin:0 0 8px}body.t1 .cond{margin:6px 0;padding:2px 8px}body.t1 .cond button{height:34px}body.t1 .hero.compact .wk{margin-top:6px}
 body.t2 .ring.sm,body.t2 .ring.sm svg{width:80px!important;height:80px!important}body.t2 .ag-l.more{display:none}body.t2 .ag{max-height:84px}body.t2 .go-sub .btn{padding:6px}body.t2 .go-sub small{display:none}body.t2 .go-what{font-size:20px}
 body.t3 .go-cue{display:none}body.t3 .hero-top{margin-bottom:0}body.t3 .card.go .links .btn{padding-top:2px;padding-bottom:2px}body.t3 .wk span{font-size:10px}body.t3 .ag-l:nth-of-type(n+4){display:none}
+.set-h{margin:14px 4px 8px;font-size:15px}
+.set-h:first-child{margin-top:4px}
 </style>
 </head>
 <body>
@@ -320,8 +322,6 @@ body.t3 .go-cue{display:none}body.t3 .hero-top{margin-bottom:0}body.t3 .card.go 
 <nav class="tabbar hide" id="nav"><div class="wrap">
   <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>今日</button>
   <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>記録</button>
-  <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>プラン</button>
-  <button data-tab="habit"><svg viewBox="0 0 24 24"><path d="M12 21c-5-3-8-7-8-11a8 8 0 0 1 16 0c0 4-3 8-8 11z"/><path d="M12 21V9"/><path d="M12 13l-3-3M12 11l3-3"/></svg>成長</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
 </div></nav>
 <div class="toast" id="toast"></div>
@@ -866,7 +866,7 @@ function renderPlan(){
     <div class="pm-do">${exOf(p.type).e} ${esc(p.behavior)} ${p.minutes}分</div>
     <div class="pm-mini">🌱 しんどい日は ${esc(p.mini)}</div>
     <div class="pm-days">${DOW.map((d,i)=>`<i class="${p.days.includes(i)?'on':''}">${d}</i>`).join('')}</div>
-    <div class="pm-btns"><button class="btn soft" id="editPlan">変更</button><button class="btn" id="gcal">📅 カレンダーに追加</button></div></div>
+    <div class="pm-btns"><button class="btn soft" id="editPlan">変更</button><button class="btn" id="gcal">📅 カレンダーに追加</button></div><div class="links"><button class="btn ghost sm" id="restart">🔄 しばらく休んだ → 小さく再スタート</button></div></div>
   <div class="card"><h2>困った日の作戦</h2>
     <div class="bars" id="bars">${BARRIERS.map(b=>{const c=p.coping.find(x=>x.barrier===b),[e,n]=barUI(b);return`<button class="${c?'on':''}" data-b="${esc(b)}"><span>${e}</span>${n}</button>`}).join('')}</div>
     ${p.coping.length?`<div class="cps">${p.coping.map((c,i)=>`<div class="cp"><span>${barUI(c.barrier)[0]}</span><input type="text" data-cp="${i}" value="${esc(c.plan)}"></div>`).join('')}</div>
@@ -876,8 +876,9 @@ function renderPlan(){
     <div class="row" style="margin-top:6px"><input type="text" id="itIf" placeholder="いつ（例：昼休み）"><input type="text" id="itThen" placeholder="何を（例：階段）"></div>
     <button class="btn sm soft" id="addIt" style="margin-top:8px">＋ 追加</button></div>
   ${menuCard()}`;
-  $('#app').innerHTML=h;
+  ($('#planHost')||$('#app')).innerHTML=h;
   $('#editPlan').onclick=planSheet;$('#gcal').onclick=openGCal;
+  $('#restart').onclick=()=>{S.plan.weeklyGoal=Math.max(10,Math.round(S.plan.weeklyGoal*0.5/5)*5);save();toast(`週${S.plan.weeklyGoal}分から再スタート`);go('today')};
   $('#bars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.b,i=p.coping.findIndex(x=>x.barrier===k);
     if(i>=0)p.coping.splice(i,1);else p.coping.push({barrier:k,plan:COPING_SUGGEST[k]||''});save();renderPlan()};
   document.querySelectorAll('[data-cp]').forEach(el=>el.onchange=()=>{p.coping[+el.dataset.cp].plan=el.value.trim();save();toast('保存しました')});
@@ -1136,6 +1137,7 @@ function handleAction(a){
 /* =========================================================
    設定
    ========================================================= */
+function renderSettingsPage(){renderSettings();$('#app').insertAdjacentHTML('afterbegin','<h3 class="set-h">プラン</h3><div id="planHost"></div><h3 class="set-h">通知・その他</h3>');renderPlan();}
 function renderSettings(){
   const n=riskCount(),N=S.notif,env=notifEnv();
   const perm='Notification' in window?Notification.permission:'unsupported';
@@ -1169,9 +1171,9 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-10 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-1 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
-  $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettings()};
+  $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettingsPage()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};
   bindN('nCue','cue');bindN('nNud','nudge');bindN('nRev','review');bindN('nCueT','cueTime','value');bindN('nNudT','nudgeTime','value');
   const tb=$('#nTest');tb&&(tb.onclick=async()=>{let ok=false;
@@ -1183,9 +1185,9 @@ function renderSettings(){
     cs.disabled=true;cs.textContent='確認中…';
     try{const r=await fetch(API('calendar-test'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({calUrl:u,tz:TZ})});const j=await r.json();
       if(!j.ok){toast('予定を読めませんでした。URLを確認してください');cs.disabled=false;cs.textContent='確認してつなぐ';return}
-      S.notif.calUrl=u;S.notif.agendaAmOn=true;S.notif.agendaAm=S.notif.agendaAm||'07:00';save();toast(`つながりました（今日${j.today}件・明日${j.tomorrow}件）`);renderSettings();
+      S.notif.calUrl=u;S.notif.agendaAmOn=true;S.notif.agendaAm=S.notif.agendaAm||'07:00';save();toast(`つながりました（今日${j.today}件・明日${j.tomorrow}件）`);renderSettingsPage();
     }catch(e){toast('通信できませんでした');cs.disabled=false;cs.textContent='確認してつなぐ'}});
-  const co=$('#calOff');co&&(co.onclick=()=>{S.notif.calUrl='';save();toast('解除しました');renderSettings()});
+  const co=$('#calOff');co&&(co.onclick=()=>{S.notif.calUrl='';save();toast('解除しました');renderSettingsPage()});
   const bindA=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();toast('更新しました')})};
   bindA('aAm','agendaAmOn');bindA('aPm','agendaPmOn');bindA('aAmT','agendaAm','value');bindA('aPmT','agendaPm','value');
   $('#resafe').onclick=()=>modal(`<h2>安全チェック</h2>${SAFETY_Q.map(q=>`<label class="check"><input type="checkbox" data-q="${q.id}" ${S.safety.answers[q.id]?'checked':''}>${esc(q.t)}</label>`).join('')}<button class="btn pri block" id="ok" style="margin-top:12px">保存</button>`,(sh,close)=>{sh.querySelector('#ok').onclick=()=>{sh.querySelectorAll('[data-q]').forEach(x=>S.safety.answers[x.dataset.q]=x.checked);S.safety.date=todayStr();if(riskCount()===0)S.safety.clearance=false;save();close();render()}});
@@ -1200,14 +1202,14 @@ function renderSettings(){
 }
 
 /* ---------- ルーティング ---------- */
-const TITLES={today:'うごく習慣ラボ',progress:'記録',plan:'プラン',habit:'成長',settings:'設定'};
-function go(t){tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();window.scrollTo(0,0)}
+const TITLES={today:'うごく習慣ラボ',progress:'記録',settings:'設定'};
+function go(t){if(t==='plan'||t==='habit')t='settings';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();window.scrollTo(0,0)}
 function render(){
   if(!S.onboarded)return renderOnboarding();
   $('#nav').classList.remove('hide');$('#topbar').classList.remove('hide');
   const ph=phase();$('#phaseBadge').textContent=ph.e+' '+ph.n;$('#pageTitle').textContent=TITLES[tab];
   clearFit();
-  ({today:renderToday,progress:renderProgress,plan:renderPlan,habit:renderHabit,settings:renderSettings})[tab]();
+  ({today:renderToday,progress:renderProgress,settings:renderSettingsPage})[tab]();
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');b&&go(b.dataset.tab)});
 addEventListener('resize',()=>{if(tab==='today'&&S.onboarded)fitHome()});

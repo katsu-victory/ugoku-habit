@@ -211,6 +211,36 @@ svg text{fill:var(--sub);font-size:10px}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s cubic-bezier(.3,.6,.4,1) forwards}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--rot));opacity:.9}}
 @media (prefers-reduced-motion: reduce){.confetti{display:none}.ring circle{transition:none}.modal .sheet{animation:none}}
+
+/* ---------- daily-first (v4) ---------- */
+.hero.compact{padding:16px 18px;border-radius:24px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.95}
+.flame{font-family:var(--round);font-weight:900;font-size:20px}.flame small{font-size:11px;font-weight:700;margin-left:2px;opacity:.85}
+.hero.compact .hero-main{margin-top:8px;gap:14px}
+.ring.sm{width:108px;height:108px}.ring.sm .center b{font-size:28px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
+.wk div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;opacity:.85}
+.wk i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;background:rgba(255,255,255,.12);color:#14201c}
+.wk .p i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.wk .f i{background:var(--lime)}.wk .m i{background:rgba(199,240,107,.55);font-size:11px}
+.wk .r i{background:rgba(255,255,255,.25);color:#fff}.wk .x i{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.wk .t span{font-weight:900;opacity:1}.wk .t i{outline:2px solid #fff;outline-offset:2px}
+.card.go{text-align:center;padding:22px 18px 14px}
+.go-what{font-family:var(--round);font-size:22px;font-weight:900}
+.go-cue{color:var(--sub);font-size:13px;margin:2px 0 16px}
+.big-go{width:100%;padding:22px;font-size:22px;border-radius:22px;font-family:var(--round);font-weight:900;letter-spacing:.05em}
+.go-sub{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:10px}
+.go-sub .btn{flex-direction:column;gap:0;padding:12px 8px;border-radius:16px}
+.go-sub small{font-size:10.5px;font-weight:500;opacity:.8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why{text-align:center;font-family:var(--round);font-weight:700;color:var(--sub);margin:4px 8px 14px}
+.faces{display:flex;gap:8px;justify-content:center;margin:12px 0 4px}
+.faces button{flex:1;max-width:96px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:8px 0;font:inherit;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.faces button span{font-size:26px;line-height:1.3}
+.faces button.on{border-color:var(--brand);background:var(--brandSoft);color:var(--brand)}
+.banner.slim{padding:8px 8px 8px 14px;gap:8px;background:var(--surface);border:1px solid var(--line);font-weight:600}
+.banner.slim span{flex:1}
+details.more{margin-top:6px}details.more summary{cursor:pointer;color:var(--sub);font-size:13px;font-weight:600;list-style:none}
+details.more summary::-webkit-details-marker{display:none}details.more summary:before{content:"＋ "}details.more[open] summary:before{content:"－ "}
 </style>
 </head>
 <body>
@@ -512,82 +542,97 @@ function renderOnboarding(){
    今日
    ========================================================= */
 function greeting(){const h=new Date().getHours();return h<5?'こんばんは':h<11?'おはようございます':h<18?'こんにちは':'こんばんは'}
+function weekStrip(){
+  const ws=weekStart(new Date()),t=todayStr();
+  return `<div class="wk">${[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i),s=ymd(d),l=S.logs[s];
+    const c=l&&l.status==='full'?'f':l&&l.status==='mini'?'m':l&&l.status==='rest'?'r':(d<new Date()&&s!==t&&isPlanned(d)&&d>=parse(S.created))?'x':'';
+    return `<div class="${c} ${s===t?'t':''} ${isPlanned(d)?'p':''}"><i>${c==='f'?'✓':c==='m'?'🌱':c==='r'?'–':''}</i><span>${DOW[d.getDay()]}</span></div>`}).join('')}</div>`;
+}
+const NEXT_MS=[3,7,14,30,50,66,100,150,200,365];
+const CHEERS=['小さな一歩が、習慣になる','今日の5分は、未来の体力','やると決めた時点で半分勝ち','完璧より、続けること','動いたあとの自分は、ちょっと好き'];
 function renderToday(){
   const t=todayStr(),d=new Date(),p=S.plan,l=S.logs[t];
   const planned=isPlanned(d),ch=chain();
   const w=weekStats(weekStart(d));
   const pct=Math.min(1,w.min/p.weeklyGoal);
-  const R=56,C=2*Math.PI*R;
+  const R=46,C=2*Math.PI*R;
   const lastPlannedMissed=(()=>{for(let i=1;i<8;i++){const x=addDays(d,-i);if(parse(S.created)>x)return false;if(isPlanned(x))return !doneOf(ymd(x))}return false})();
-  const dots=recentPlanned();
-  let h='';
-  h+=`<section class="hero">
-    <div class="greet">${greeting()}</div>
-    <div class="date">${d.getMonth()+1}月${d.getDate()}日（${DOW[d.getDay()]}）・${planned?'今日は予定日':'今日は予定外の日'}</div>
+  const nextMs=NEXT_MS.find(n=>n>ch.count);
+  let h=`<section class="hero compact">
+    <div class="hero-top"><span class="date">${d.getMonth()+1}/${d.getDate()}（${DOW[d.getDay()]}）</span>${ch.count?`<span class="flame">🔥 ${ch.count}<small>回連続</small></span>`:''}</div>
     <div class="hero-main">
-      <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132">
+      <div class="ring sm"><svg width="108" height="108" viewBox="0 0 108 108">
         <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9ffb8"/><stop offset="1" stop-color="#c7f06b"/></linearGradient></defs>
-        <circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="13"/>
-        <circle id="ringArc" cx="66" cy="66" r="${R}" fill="none" stroke="url(#rg)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
-      </svg><div class="center"><b>${w.min}</b><span>/ ${p.weeklyGoal}分 今週</span></div></div>
-      <div class="hero-side">
-        <div class="hstat"><b>${ch.count}</b><span>回 連続</span></div>
-        <div class="dots" title="直近の予定日">${dots.map(x=>`<i class="${x}"></i>`).join('')}</div>
-        <div class="hsub">${pct>=1?'🎉 今週の目標達成！':`目標まであと ${Math.max(0,p.weeklyGoal-w.min)}分`}</div>
-        ${p.strengthDays?`<div class="strength" style="margin-top:8px">💪 筋トレ ${w.str}/${p.strengthDays}回</div>`:''}
-      </div>
+        <circle cx="54" cy="54" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="11"/>
+        <circle id="ringArc" cx="54" cy="54" r="${R}" fill="none" stroke="url(#rg)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
+      </svg><div class="center"><b>${w.min}</b><span>/${p.weeklyGoal}分</span></div></div>
+      <div class="hero-side">${weekStrip()}
+        <div class="hsub">${pct>=1?'🎉 今週の目標達成':nextMs?`🏅 あと${nextMs-ch.count}回でバッジ`:''}${p.strengthDays?`　💪 ${w.str}/${p.strengthDays}`:''}</div></div>
     </div></section>`;
   if(canInstall()&&!S.installDismissed){
-    h+=`<div class="banner" style="background:var(--brandSoft)"><span class="e">📲</span><span style="flex:1">ホーム画面に追加すると、アプリのように使えます${isIOS?'（iPhoneの通知に必要）':''}</span><button class="btn sm pri" id="inst">追加</button><button class="x" id="instX" aria-label="閉じる">✕</button></div>`;
+    h+=`<div class="banner slim"><span>📲 ホーム画面に追加</span><button class="btn sm pri" id="inst">追加</button><button class="x" id="instX" aria-label="閉じる">✕</button></div>`;
   }else if(!S.notif.enabled&&!S.notif.dismissed&&('Notification' in window||isIOS)){
-    h+=`<div class="banner" style="background:var(--brandSoft)"><span class="e">🔔</span><span style="flex:1">決めた時間に通知を受け取りますか？</span><button class="btn sm pri" id="nOn">オンにする</button></div>`;
-  }
-  if(planned&&!doneOf(t)&&lastPlannedMissed&&!(l&&l.status==='rest')){
-    h+=`<div class="banner"><span class="e">🤝</span><span><b>今日は「2回続けて休まない」日。</b><br><span class="small">前回はお休みでした。ミニ版だけでも記録はつながります。</span></span></div>`;
+    h+=`<div class="banner slim"><span>🔔 お知らせを受け取る</span><button class="btn sm pri" id="nOn">オン</button></div>`;
   }
   if(doneOf(t)){
+    const rp=l.rpe==null?null:l.rpe>=7?'hard':l.rpe>=4?'ok':'easy';
     h+=`<div class="card done"><div class="badge">${l.status==='full'?'🌿':'🌱'}</div>
       <h2>${l.status==='full'?'今日もやりました！':'ミニ版、立派です'}</h2>
-      <p class="muted">${exOf(l.type).e} ${esc(exOf(l.type).n)} ・ ${esc(l.min)}分${l.rpe!=null?` ・ きつさ ${l.rpe}/10`:''}</p>
-      ${l.moodBefore!=null&&l.moodAfter!=null&&l.moodAfter>l.moodBefore?`<div class="note">気分が <b>${l.moodBefore} → ${l.moodAfter}</b> に上がりました。この感覚を覚えておきましょう。</div>`:''}
-      ${l.flags&&l.flags.length?`<div class="note bad" style="text-align:left">記録された症状：${l.flags.map(esc).join('、')}<br>症状が続く・強い場合は運動を中止し、医療者に連絡してください。</div>`:''}
-      <button class="btn sm soft" id="edit">記録を編集</button></div>`;
+      <p class="muted">${exOf(l.type).e} ${esc(l.min)}分</p>
+      <p class="small muted" style="margin:10px 0 0">どうだった？</p><div class="faces" id="faces">${[['hard','😮‍💨','きつい',8],['ok','🙂','ちょうど',5],['easy','😊','楽',3]].map(([k,e,n,v])=>`<button data-v="${v}" class="${rp===k?'on':''}"><span>${e}</span>${n}</button>`).join('')}</div>
+      ${l.flags&&l.flags.length?`<div class="note bad small" style="text-align:left">症状：${l.flags.map(esc).join('、')}。続く・強いときは中止して医療者へ。</div>`:''}
+      <div class="links"><button class="btn ghost sm" id="edit">詳しく記録</button><button class="btn ghost sm" id="undo">取り消す</button></div></div>`;
   }else if(l&&l.status==='rest'){
-    h+=`<div class="card done"><div class="badge">🛌</div><h2>今日は休養日</h2><p class="muted">休むのも計画のうち。次の予定日にまた始めましょう。</p><button class="btn sm soft" id="edit">記録を変更</button></div>`;
+    h+=`<div class="card done"><div class="badge">🛌</div><h2>今日はおやすみ</h2><div class="links"><button class="btn ghost sm" id="undo">取り消す</button></div></div>`;
   }else{
-    h+=`<div class="card"><div class="sec-title"><span class="ic">🎯</span><h2>${planned?'今日のプラン':'動いた日は記録しよう'}</h2></div>
-      ${ifthenBlock(p)}
-      <div class="cta">
-        <button class="btn pri" id="logFull"><span class="e">✓</span>やった！<small>プランどおり</small></button>
-        <button class="btn soft" id="logMini"><span class="e">🌱</span>ミニ版<small>少しだけやった</small></button>
-      </div>
-      <div class="links"><button class="btn ghost sm" id="logRest">今日は休む</button><button class="btn ghost sm" id="hard">やる気が出ない…</button></div></div>`;
+    h+=`<div class="card go">
+      ${planned&&lastPlannedMissed?`<div class="pill warn" style="margin-bottom:8px">🤝 今日やれば連続がつながる</div>`:''}
+      <div class="go-what">${exOf(p.type).e} ${esc(p.behavior)} ${p.minutes}分</div>
+      <div class="go-cue">${esc(p.anchor)}${p.time?` ・ ${esc(p.time)}`:''}</div>
+      <button class="btn pri big-go" id="logFull">やった！</button>
+      <div class="go-sub"><button class="btn soft" id="logMini">🌱 ミニ版<small>${esc(p.mini)}</small></button><button class="btn" id="logRest">🛌 休む</button></div>
+      <button class="btn ghost sm" id="hard" style="margin-top:4px">気が乗らない…</button></div>`;
+    if(S.profile.why)h+=`<p class="why">「${esc(S.profile.why)}」</p>`;
+    else h+=`<p class="why">${CHEERS[(d.getDate())%CHEERS.length]}</p>`;
   }
   const adv=progressionAdvice(),wsKey=ymd(weekStart(d));
   if(adv&&S.lastProgressCheck!==wsKey){
-    h+=`<div class="card"><div class="sec-title"><span class="ic">${adv.kind==='up'?'📈':adv.kind==='down'?'🪜':'⏸️'}</span><h2>目標の調整提案</h2></div><p>${esc(adv.msg)}</p>
-    <div style="display:flex;gap:8px;margin-top:10px">${adv.next?`<button class="btn pri sm" id="advYes">週${adv.next}分にする</button><button class="btn sm" id="advNo">今のまま</button>`:`<button class="btn sm" id="advNo">わかった</button>`}</div></div>`;
+    h+=`<div class="banner slim"><span>${adv.kind==='up'?'📈':adv.kind==='down'?'🪜':'⏸️'} ${adv.next?`目標を週${adv.next}分にしてみる？`:'目標は据え置きにします'}</span>${adv.next?`<button class="btn sm pri" id="advYes">する</button>`:''}<button class="x" id="advNo" aria-label="閉じる">✕</button></div>`;
   }
   const lastRev=S.reviews.length?S.reviews[S.reviews.length-1].date:null;
   const since=lastRev?(Date.now()-parse(lastRev))/864e5:99;
   if(Object.keys(S.logs).length>=2&&since>=5&&(d.getDay()===0||d.getDay()===6||since>=7)){
-    h+=`<div class="card"><div class="sec-title"><span class="ic">📝</span><h2>週のふり返り</h2></div><p class="muted">3分で、うまくいったこと・つまずいたことを整理して来週のプランを調整します。</p><button class="btn pri" id="review" style="margin-top:6px">ふり返りをする</button></div>`;
+    h+=`<div class="banner slim"><span>📝 週のふり返り（1分）</span><button class="btn sm pri" id="review">する</button></div>`;
   }
-  if(S.profile.why||S.profile.values.length){
-    h+=`<div class="card"><div class="sec-title"><span class="ic">💚</span><h2>わたしが動く理由</h2></div>${S.profile.why?`<p class="round" style="font-size:17px;font-weight:700">「${esc(S.profile.why)}」</p>`:''}<div class="chips" style="margin-top:6px">${S.profile.values.map(v=>`<span class="pill">${esc(v)}</span>`).join('')}</div></div>`;
-  }
-  h+=`<div class="card"><div class="sec-title"><span class="ic">🩺</span><h2>安全のために</h2></div>
-    <p class="small">次の症状が出たら<b>すぐ中止</b>し、続く場合は医療者へ：${RED_FLAGS.join('・')}</p>
-    <p class="small muted">きつさの目安：中強度＝「ややきつい」（10段階で5〜6）・会話はできるが歌えない程度。${hiitAllowed()?'HIITは十分なウォームアップ後に。':'HIITは医療者の許可を記録すると使えます。'}</p></div>`;
+  h+=`<div class="links" style="margin-top:4px"><button class="btn ghost sm" id="safety">🩺 中止の目安</button></div>`;
   $('#app').innerHTML=h;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=$('#ringArc');a&&(a.style.strokeDashoffset=C*(1-pct))}));
   const on=(id,f)=>{const e=$('#'+id);e&&(e.onclick=f)};
-  on('logFull',()=>logSheet('full'));on('logMini',()=>logSheet('mini'));
-  on('edit',()=>logSheet(l.status==='rest'?'full':l.status));
-  on('logRest',()=>{S.logs[t]={status:'rest',min:0,date:t};save();toast('休養日として記録しました');render()});
+  on('logFull',()=>quickLog('full'));on('logMini',()=>quickLog('mini'));
+  on('edit',()=>logSheet(l.status));
+  on('undo',()=>{delete S.logs[t];save();render()});
+  on('logRest',()=>{S.logs[t]={status:'rest',min:0,date:t};save();toast('今日はおやすみ。また次回！');render()});
   on('hard',hardDay);on('review',reviewSheet);on('nOn',()=>notifOffer());on('inst',installApp);on('instX',()=>{S.installDismissed=true;save();render()});
-  on('advYes',()=>{S.plan.weeklyGoal=adv.next;S.lastProgressCheck=wsKey;save();toast(`週${adv.next}分に更新しました`);render()});
+  on('advYes',()=>{S.plan.weeklyGoal=adv.next;S.lastProgressCheck=wsKey;save();toast(`週${adv.next}分にしました`);render()});
   on('advNo',()=>{S.lastProgressCheck=wsKey;save();render()});
+  on('safety',safetySheet);
+  const f=$('#faces');f&&(f.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.logs[t].rpe=+b.dataset.v;save();
+    toast(+b.dataset.v>=7?'がんばりました。次は少し軽めでもOK':+b.dataset.v<=3?'余裕あり！':'ちょうどいい強さです');render()});
+}
+function quickLog(status){
+  const t=todayStr(),p=S.plan;
+  S.logs[t]={status,min:status==='mini'?Math.min(5,p.minutes):p.minutes,type:p.type,rpe:null,moodBefore:null,moodAfter:null,flags:[],note:'',strength:p.type==='strength',date:t};
+  save();confetti();
+  const c=chain().count;
+  if([3,7,14,30,50,66,100,150,200,365].includes(c))setTimeout(()=>modal(`<div class="done"><div class="badge">🏅</div><h2>${c}回連続！</h2><p class="muted">${c>=66?'習慣の自動化にかかる日数の中央値は約66日。もう「自分の一部」です。':'積み重ねが、きっかけと行動を結びつけています。'}</p><button class="btn pri" onclick="this.closest('.modal').remove()">ありがとう</button></div>`),700);
+  else toast(c>1?`🔥 ${c}回連続！`:'最初の一歩！');
+  render();
+}
+function safetySheet(){
+  modal(`<h2>🩺 すぐ中止する症状</h2><div class="chips">${RED_FLAGS.map(f=>`<span class="chip">${f}</span>`).join('')}</div>
+   <p class="small" style="margin-top:12px">続く・強いときは医療者へ。胸の痛みや失神しそうなときは救急要請を。</p>
+   <p class="small muted">中強度の目安：「ややきつい」、会話はできるが歌えない程度。${hiitAllowed()?'':'HIITは医療者の許可を記録すると使えます。'}</p>
+   <button class="btn pri block" style="margin-top:12px" onclick="this.closest('.modal').remove()">閉じる</button>`);
 }
 
 function logSheet(status){
@@ -703,9 +748,9 @@ function renderProgress(){
   let h=`<div class="card"><div class="sec-title"><span class="ic">🏔️</span><h2>これまでの積み重ね</h2></div><div class="stat">
     <div><b>${tot.length}</b><span>実施回数</span></div><div><b>${totalMin}</b><span>合計（分）</span></div><div><b>${rate===null?'—':rate+'%'}</b><span>予定日の実施率</span></div></div>
     ${ch.forgiven?`<p class="muted small" style="margin-top:10px">連続${ch.count}回のうち、単発のお休み${ch.forgiven}回は「2回続けて休まない」ルールで許容されています。</p>`:''}</div>
-  <div class="card"><div class="sec-title"><span class="ic">📊</span><h2>週ごとの運動時間</h2></div>${svg}<p class="muted small">濃い緑＝目標達成。目標は達成状況に合わせて調整されます（開始時 週${S.plan.startGoal}分 → 現在 週${goal}分）。</p></div>
+  <div class="card"><div class="sec-title"><span class="ic">📊</span><h2>週ごとの運動時間</h2></div>${svg}</div>
   <div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>12週間カレンダー</h2></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span></div></div>`;
-  if(moods.length)h+=`<div class="card"><div class="sec-title"><span class="ic">😊</span><h2>運動と気分</h2></div><p>気分を記録した${moods.length}回のうち <b>${up}回</b> で、運動後に気分が上がりました（平均 ${avgDelta>=0?'+':''}${avgDelta.toFixed(1)}）。</p><p class="muted small">運動の「すぐ得られるごほうび」に気づくことが、続ける力になります。</p></div>`;
+  if(moods.length)h+=`<div class="card"><div class="sec-title"><span class="ic">😊</span><h2>運動と気分</h2></div><p>気分を記録した${moods.length}回のうち <b>${up}回</b> で、運動後に気分が上がりました（平均 ${avgDelta>=0?'+':''}${avgDelta.toFixed(1)}）。</p></div>`;
   if(S.wins.length)h+=`<div class="card"><div class="sec-title"><span class="ic">💡</span><h2>成功のコツ集</h2></div>${S.wins.slice(-8).reverse().map(w=>`<div class="note small" style="margin:6px 0"><b>${esc(w.date.slice(5).replace('-','/'))}</b>　${esc(w.text)}</div>`).join('')}</div>`;
   $('#app').innerHTML=h;
 }
@@ -718,12 +763,12 @@ function renderPlan(){
   const low=Object.entries(S.comb).sort((a,b)=>a[1]-b[1])[0];
   const combTip={cap:'能力が課題：まずはやり方が簡単なメニュー（歩く・椅子スクワット）から。動画や専門職の指導も有効です。',opp:'機会が課題：きっかけを「必ず毎日ある場面」に結びつけ、道具をきっかけの場所に置きましょう。',mot:'動機が課題：「なぜ」を毎日目にし、運動後の気分の変化を記録して、すぐ得られるごほうびに気づきましょう。'}[low[0]];
   let h=`<div class="card"><div class="sec-title"><span class="ic">🔗</span><h2>if-then プラン</h2></div>
-    <p class="muted small">「いつ・どこで・何を」を前もって決めると、実行率が大きく高まります（実行意図）。</p>
+    
     <ul class="list">${p.ifthen.map((x,i)=>`<li><div class="ifthen compact" style="flex:1;margin:0"><span class="k">IF</span><span class="v">${esc(x.if)}</span><span class="k then">THEN</span><span class="v">${esc(x.then)}</span></div><button class="x" data-del-it="${i}" aria-label="削除">✕</button></li>`).join('')}</ul>
     <div class="row" style="margin-top:8px"><input type="text" id="itIf" placeholder="もし（きっかけ）"><input type="text" id="itThen" placeholder="なら（行動）"></div>
     <button class="btn sm soft" id="addIt" style="margin-top:8px">＋ 追加</button></div>
   <div class="card"><div class="sec-title"><span class="ic">🛡️</span><h2>つまずき対処プラン</h2></div>
-    <p class="muted small">障害を先回りして「そのときどうするか」を決めておきます。</p>
+    
     <ul class="list">${p.coping.map((x,i)=>`<li><div class="ifthen compact" style="flex:1;margin:0"><span class="k">IF</span><span class="v">${esc(x.barrier)}</span><span class="k then">THEN</span><span class="v" style="font-weight:500">${esc(x.plan)}</span></div><button class="x" data-del-cp="${i}" aria-label="削除">✕</button></li>`).join('')}</ul>
     <select id="cpB" style="margin-top:8px"><option value="">障害を選ぶ</option>${BARRIERS.map(b=>`<option>${b}</option>`).join('')}</select>
     <input type="text" id="cpP" placeholder="そのときの対処" style="margin-top:8px">
@@ -736,8 +781,8 @@ function renderPlan(){
     <div class="row"><div><label>場所</label><input type="text" id="pPlace" value="${esc(p.place)}"></div><div style="max-width:150px"><label>時刻</label><input type="time" id="pTime" value="${esc(p.time)}"></div></div>
     <label>曜日</label><div class="chips days" id="pDays">${DOW.map((d,i)=>`<button type="button" class="chip ${p.days.includes(i)?'on':''}" data-d="${i}">${d}</button>`).join('')}</div>
     <div class="row"><div><label>週の目標（分）</label><input type="number" id="pGoal" value="${p.weeklyGoal}"></div><div><label>週の筋トレ回数</label><input type="number" id="pStr" min="0" max="7" value="${p.strengthDays}"></div></div>
-    <p class="muted small">きっかけや場所は<b>できるだけ変えない</b>のがコツ。同じ状況での繰り返しが自動化を生みます。</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="savePlan">プランを保存</button><button class="btn" id="ics">📅 カレンダーに登録</button></div></div>
+    <p class="muted small">💡 きっかけは変えないほど習慣になります</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="savePlan">プランを保存</button><button class="btn" id="gcal">📅 Googleカレンダー</button><button class="btn ghost sm" id="ics">その他のカレンダー</button></div></div>
   <div class="card"><div class="sec-title"><span class="ic">🧩</span><h2>あなたに合わせたヒント</h2></div>
     <div class="stat"><div><b>${S.comb.cap}</b><span>能力</span></div><div><b>${S.comb.opp}</b><span>機会</span></div><div><b>${S.comb.mot}</b><span>動機</span></div></div>
     <div class="note">${combTip}</div><button class="btn sm" id="recomb">COM-Bを再評価</button></div>
@@ -757,15 +802,24 @@ function renderPlan(){
     if(p.ifthen[0]&&p.ifthen[0].if===oldAnchor)p.ifthen[0]={if:p.anchor,then:`${p.behavior}を${p.minutes}分する`};
     if(!S.notif.cueTime||S.notif.cueTime===oldTime)S.notif.cueTime=p.time;
     save();scheduleLocal();toast('保存しました');render()};
-  $('#ics').onclick=downloadICS;
+  $('#ics').onclick=downloadICS;$('#gcal').onclick=openGCal;
   $('#recomb').onclick=()=>modal(`<h2>COM-Bの再評価</h2><label>💡 能力</label>${scale('cap',S.comb.cap,0,10,'低い','高い')}<label>🗓️ 機会</label>${scale('opp',S.comb.opp,0,10,'低い','高い')}<label>🔥 動機</label>${scale('mot',S.comb.mot,0,10,'低い','高い')}<button class="btn pri block" id="ok" style="margin-top:16px">保存</button>`,(sh,close)=>{bindScales(sh,S.comb);sh.querySelector('#ok').onclick=()=>{save();close();render()}});
 }
 function menuCard(){
-  return `<div class="card"><div class="sec-title"><span class="ic">🏋️</span><h2>メニュー例</h2></div>
+  return `<div class="card"><details class="more"><summary>🏋️ メニュー例</summary>
    <h3>🚶 有酸素（中強度：ややきつい・会話はできる）</h3><p class="small">早歩き・自転車・水中ウォーク。10分×3回に分けても効果があります。</p>
    <h3>💪 筋トレ（週2回・大きな筋肉）</h3><p class="small">椅子スクワット／壁腕立て／かかと上げ／ゴムバンドでのローイング。各10〜15回×1〜3セット、反動をつけずゆっくり。リンパ浮腫がある方は軽い負荷から段階的に、可能ならスリーブ着用で。</p>
    ${hiitAllowed()?`<h3>⚡ HIIT（医療者の許可あり・慣れてから）</h3><p class="small">例：ウォームアップ5分 →「1分ややきつい〜きつい（RPE 7〜8）＋2分ゆっくり」×4〜6本 → クールダウン5分。週1〜2回から。体調不良・治療直後の日は中強度に切り替え。</p>`:`<p class="muted small">HIITは、安全チェックで該当項目がある場合、設定で医療者の許可を記録すると表示されます。</p>`}
-   <h3>🦴 骨転移・骨粗しょう症がある方</h3><p class="small">ひねり・前屈・衝撃（ジャンプ）を避け、転倒予防のバランス練習を。専門職に相談を。</p></div>`;
+   <h3>🦴 骨転移・骨粗しょう症がある方</h3><p class="small">ひねり・前屈・衝撃（ジャンプ）を避け、転倒予防のバランス練習を。専門職に相談を。</p></details></div>`;
+}
+function openGCal(){
+  const p=S.plan,map=['SU','MO','TU','WE','TH','FR','SA'];
+  const [hh,mm]=(S.notif.cueTime||p.time||'08:00').split(':').map(Number);const d=new Date();
+  const st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hh,mm),en=new Date(st.getTime()+Math.max(5,p.minutes)*60000);
+  const f=x=>`${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
+  const q=new URLSearchParams({action:'TEMPLATE',text:`${exOf(p.type).e} ${p.behavior} ${p.minutes}分`,dates:`${f(st)}/${f(en)}`,ctz:TZ,
+    recur:`RRULE:FREQ=WEEKLY;BYDAY=${p.days.map(i=>map[i]).join(',')}`,details:`もし「${p.anchor}」なら${p.behavior}を${p.minutes}分。\nしんどい日はミニ版：${p.mini}\n\n記録：${location.href.split('?')[0]}`,location:p.place||''});
+  window.open('https://calendar.google.com/calendar/render?'+q.toString(),'_blank');
 }
 function downloadICS(){
   const p=S.plan,map=['SU','MO','TU','WE','TH','FR','SA'];
@@ -812,16 +866,16 @@ function renderHabit(){
     sr.forEach((r,i)=>{s+=`<circle cx="${x(i)}" cy="${y(r.mean)}" r="5" fill="var(--surface)" stroke="var(--brand)" stroke-width="2.5"><title>${r.date}: ${r.mean}</title></circle>`;
       if(n<=10||i%Math.ceil(n/8)===0)s+=`<text x="${x(i)}" y="${H-7}" text-anchor="middle">${r.date.slice(5).replace('-','/')}</text>`});
     s+='</svg>';
-    h+=s+`<p class="muted small">最新：<b style="color:var(--brand)">${sr[n-1].mean} / 7</b>。自動性は最初に速く伸び、その後ゆるやかに頭打ちになる曲線を描くのが普通です。</p>`;
+    h+=s+`<p class="muted small">最新 <b style="color:var(--brand)">${sr[n-1].mean} / 7</b></p>`;
   }else h+=`<p class="muted">まだ記録がありません。週に1回、4つの質問に答えると「意識せずに動けている度合い」の変化がわかります。</p>`;
   h+=`<button class="btn pri" id="srb" style="margin-top:8px">今週のチェックをする</button></div>
-  <div class="card"><div class="sec-title"><span class="ic">🌱</span><h2>習慣が育つしくみ</h2></div>
+  <div class="card"><details class="more"><summary>🌱 習慣が育つしくみ</summary>
    <div class="ifthen compact" style="grid-template-columns:auto 1fr"><span class="k">1</span><span class="v" style="font-weight:500"><b>きっかけを固定する</b>：同じ時間・場所・前後の行動で</span></div>
    <div class="ifthen compact" style="grid-template-columns:auto 1fr"><span class="k">2</span><span class="v" style="font-weight:500"><b>小さく始める</b>：確実にできる量が最も速く習慣を育てる</span></div>
    <div class="ifthen compact" style="grid-template-columns:auto 1fr"><span class="k">3</span><span class="v" style="font-weight:500"><b>1回の休みは気にしない</b>：大事なのは2回続けて休まないこと</span></div>
    <div class="ifthen compact" style="grid-template-columns:auto 1fr"><span class="k">4</span><span class="v" style="font-weight:500"><b>すぐのごほうびに気づく</b>：運動後の気分・眠り・達成感を記録</span></div>
-   <div class="ifthen compact" style="grid-template-columns:auto 1fr"><span class="k">5</span><span class="v" style="font-weight:500"><b>崩れたら立て直す</b>：入院や旅行で途切れてもミニ版から再開</span></div></div>
-  <div class="card"><div class="sec-title"><span class="ic">🔄</span><h2>途切れたときの再スタート</h2></div><p class="small">しばらく休んでしまったら、週目標を半分にして、最初の1週間はミニ版でOKにしましょう。休む原因になったことには対処プランを。</p>
+   <div class="ifthen compact" style="grid-template-columns:auto 1fr"><span class="k">5</span><span class="v" style="font-weight:500"><b>崩れたら立て直す</b>：入院や旅行で途切れてもミニ版から再開</span></div></details></div>
+  <div class="card"><div class="sec-title"><span class="ic">🔄</span><h2>途切れたときの再スタート</h2></div><p class="small muted">週目標を半分にして、ミニ版から再開</p>
    <button class="btn sm soft" id="restart" style="margin-top:6px">ミニ版で再スタートする</button></div>`;
   $('#app').innerHTML=h;
   $('#srb').onclick=srbaiSheet;
@@ -956,11 +1010,11 @@ function notifOffer(){
     ${env.ok?'':`<div class="note warn">${esc(env.msg)}</div>`}
     ${env.limited?`<div class="note warn small">${esc(env.msg)}</div>`:''}
     <label>通知する時刻</label><input type="time" id="nt" value="${esc(S.notif.cueTime||S.plan.time||'08:00')}">
-    <div class="cta"><button class="btn pri" id="yes" ${env.ok?'':'disabled'}><span class="e">🔔</span>オンにする</button><button class="btn" id="cal"><span class="e">📅</span>カレンダー登録</button></div>
+    <div class="cta"><button class="btn pri" id="yes" ${env.ok?'':'disabled'}><span class="e">🔔</span>オンにする</button><button class="btn" id="cal"><span class="e">📅</span>Googleカレンダー</button></div>
     <div class="links"><button class="btn ghost sm" id="later">あとで</button></div>`,
   (sh,close)=>{
     sh.querySelector('#yes').onclick=async()=>{S.notif.cueTime=sh.querySelector('#nt').value;if(!S.plan.time)S.plan.time=S.notif.cueTime;await turnOnNotif();close();render()};
-    sh.querySelector('#cal').onclick=()=>{downloadICS()};
+    sh.querySelector('#cal').onclick=()=>{openGCal()};
     sh.querySelector('#later').onclick=()=>{S.notif.dismissed=true;save();close();render()};
   });
 }

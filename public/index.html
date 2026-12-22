@@ -890,7 +890,7 @@ function renderHabit(){
    ========================================================= */
 // 通知サーバーのURL。空なら同じサイトの /api を使う（Cloudflare版）。
 // GitHub Pages で使う場合は、Cloudflare に公開した通知サーバーのURL（例 https://ugoku-habit.xxx.workers.dev/）を入れる。
-const PUSH_API='';
+const PUSH_API='https://ugoku-habit.victory6341.workers.dev/';
 const API=p=>(PUSH_API?PUSH_API.replace(/\/?$/,'/'):'')+'api/'+p;
 let swReg=null,timers=[],SERVER=null,installEvt=null,pushTimer=null;
 const swOK=()=>'serviceWorker' in navigator&&location.protocol.startsWith('http');

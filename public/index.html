@@ -312,7 +312,7 @@ body.t3 .go-cue{display:none}body.t3 .hero-top{margin-bottom:0}body.t3 .card.go 
 </head>
 <body>
 <header class="topbar hide" id="topbar"><div class="wrap">
-  <svg class="brandmark" viewBox="0 0 512 512"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563c9"/><stop offset="1" stop-color="#3d8bf0"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm)"/><circle cx="256" cy="256" r="150" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="34"/><path d="M256 106a150 150 0 0 1 142 102" fill="none" stroke="#ffc247" stroke-width="34" stroke-linecap="round"/><path d="M196 262l44 44 84-96" fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg class="brandmark" viewBox="0 0 512 512"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563c9"/><stop offset="1" stop-color="#3d8bf0"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm)"/><circle cx="256" cy="256" r="170" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="26"/><path d="M256 86a170 170 0 0 1 162 118" fill="none" stroke="#ffc247" stroke-width="26" stroke-linecap="round"/><circle cx="278" cy="150" r="30" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M262 205l-26 96"/><path d="M236 301l-44 70"/><path d="M236 301l46 34 10 52"/><path d="M262 205l-56 30-18 46"/><path d="M262 205l34 50 50 12"/></g></svg>
   <div class="title" id="pageTitle">うごく習慣ラボ</div>
   <span class="pill" id="phaseBadge"></span>
 </div></header>
@@ -1169,7 +1169,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-9 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-10 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettings()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};

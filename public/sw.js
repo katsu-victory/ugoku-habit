@@ -3,7 +3,7 @@
    - Web Push 受信（公開版：サーバーから時刻どおりに届く）
    - 通知の「やった！」「ミニ版」で、アプリを開かずに記録
    - サーバーがない環境では、定期バックグラウンド同期（対応環境のみ）で確認 */
-const CACHE='ugoku-v15';
+const CACHE='ugoku-v16';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).catch(()=>{}));self.skipWaiting()});
@@ -32,10 +32,13 @@ const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const toMin=t=>{const[a,b]=(t||'0:0').split(':').map(Number);return a*60+b};
 const ACTIONS=[{action:'full',title:'✓ やった！'},{action:'mini',title:'🌱 ミニ版'}];
 
-function show(title,body,kind,date){
-  return self.registration.showNotification(title,{body,tag:'ugoku-'+kind,renotify:true,icon:'./icon-192.png',badge:'./icon-192.png',
-    actions:(kind==='cue'||kind==='nudge')?ACTIONS:[],data:{kind,date:date||ymd(new Date())},requireInteraction:kind==='cue'});
+function show(title,body,kind,date,extra){
+  const ex=extra&&extra.ex;
+  return self.registration.showNotification(title,{body,tag:'ugoku-'+kind+(ex?'-'+ex:''),renotify:true,icon:'./icon-192.png',badge:'./icon-192.png',
+    actions:(kind==='cue'||kind==='nudge')?ACTIONS:[],data:{kind,date:date||ymd(new Date()),...(extra||{})},requireInteraction:kind==='cue'||kind==='link'});
 }
+const EX_TYPE={hiit:'hiit',squat:'strength'};
+const EX_HOSTS=['https://katsu-victory.github.io/hiit-liff/','https://ahanailab.github.io/Exgame12/'];
 
 /* サーバーなし環境用：定期確認 */
 async function check(){
@@ -61,22 +64,23 @@ self.addEventListener('push',e=>{
     let s=null;try{s=await get('sched')}catch(_){}
     if((d.kind==='cue'||d.kind==='nudge')&&s&&(s.lastDone===t||s.lastRest===t))
       return self.registration.showNotification('今日はもう記録済みです ✓',{body:'その調子！',tag:'ugoku-'+d.kind,silent:true,icon:'./icon-192.png'});
-    return show(d.title||'うごく習慣ラボ',d.body||'運動の時間です',d.kind||'push',t);
+    return show(d.title||'うごく習慣ラボ',d.body||'運動の時間です',d.kind||'push',t,d.kind==='link'&&EX_HOSTS.includes(d.url)?{url:d.url,ex:d.ex}:null);
   })());
 });
 
 /* 通知ボタンから、アプリを開かずに記録 */
-async function recordFromNotification(status,date){
+async function recordFromNotification(status,date,opt={}){
   const s=(await get('sched'))||{};
   const pend=(await get('pending'))||[];
   if(!pend.some(p=>p.date===date)&&s.lastDone!==date){
     const min=status==='mini'?Math.min(5,s.minutes||5):(s.minutes||10);
-    pend.push({date,status,min,type:s.type||'walk',at:Date.now()});
+    pend.push({date,status,min,type:opt.type||s.type||'walk',via:opt.via,at:Date.now()});
     await put('pending',pend);
   }
   s.lastDone=date;await put('sched',s);
   if(s.endpoint)fetch(s.api||'./api/done',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:s.endpoint,date})}).catch(()=>{});
   const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});cs.forEach(c=>c.postMessage({pending:true}));
+  if(opt.silent)return;
   await self.registration.showNotification(status==='full'?'記録しました ✓ おつかれさま！':'ミニ版を記録しました 🌱 立派です',
     {body:'アプリを開くと、きつさや気分も追加できます',tag:'ugoku-done',icon:'./icon-192.png',silent:true});
 }
@@ -84,6 +88,8 @@ self.addEventListener('notificationclick',e=>{
   e.notification.close();
   const d=e.notification.data||{};
   if(e.action==='full'||e.action==='mini'){e.waitUntil(recordFromNotification(e.action,d.date||ymd(new Date())));return}
+  if(d.kind==='link'&&d.url&&EX_HOSTS.includes(d.url)){ // 運動リンク：開いた時点でその日を「やった」と記録
+    e.waitUntil(Promise.all([self.clients.openWindow(d.url),recordFromNotification('full',ymd(new Date()),{type:EX_TYPE[d.ex],via:d.ex,silent:true})]));return}
   const act=d.kind==='review'?'review':(d.kind==='cue'||d.kind==='nudge')?'log':'open';
   const target=new URL('./?do='+act,self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{

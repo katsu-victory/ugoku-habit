@@ -16,7 +16,7 @@ let ready = null;
 async function setup(env) {
   if (!ready) ready = (async () => {
     await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
-    for (const col of [`cal_url TEXT NOT NULL DEFAULT ''`, `agenda_am TEXT NOT NULL DEFAULT ''`, `agenda_pm TEXT NOT NULL DEFAULT ''`]) {
+    for (const col of [`cal_url TEXT NOT NULL DEFAULT ''`, `agenda_am TEXT NOT NULL DEFAULT ''`, `agenda_pm TEXT NOT NULL DEFAULT ''`, `ex TEXT NOT NULL DEFAULT '[]'`]) {
       try { await env.DB.prepare(`ALTER TABLE subs ADD COLUMN ${col}`).run(); } catch { /* 追加済み */ }
     }
     let row = await env.DB.prepare(`SELECT v FROM meta WHERE k='vapid'`).first();
@@ -35,6 +35,11 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
 });
+// 運動タブのリンク（通知から直接開く）。URLはサーバー側で固定し、任意のURLは受け付けない
+export const EX_LINKS = {
+  hiit: { url: 'https://katsu-victory.github.io/hiit-liff/', title: '⏱ インターバルタイマーの時間です', body: 'タップするとすぐ始められます' },
+  squat: { url: 'https://ahanailab.github.io/Exgame12/', title: '🦵 スクワットマスターの時間です', body: 'タップするとすぐ始められます' },
+};
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const clip = (s, n) => String(s ?? '').slice(0, n);
 
@@ -52,6 +57,7 @@ function cleanSchedule(s = {}) {
     cal_url: isCalendarUrl(s.calUrl) ? s.calUrl : '',
     agenda_am: HHMM.test(s.agendaAm || '') ? s.agendaAm : '',
     agenda_pm: HHMM.test(s.agendaPm || '') ? s.agendaPm : '',
+    ex: JSON.stringify((Array.isArray(s.ex) ? s.ex : []).filter(x => x && EX_LINKS[x.id] && HHMM.test(x.time || '')).map(x => ({ id: x.id, time: x.time })).slice(0, 4)),
   };
 }
 function validSub(sub) {
@@ -71,10 +77,10 @@ async function handleApi(req, env, url) {
     if (!validSub(body.subscription)) return json({ error: 'bad subscription' }, 400);
     const s = cleanSchedule(body.schedule);
     const sub = body.subscription;
-    await env.DB.prepare(`INSERT INTO subs (endpoint,p256dh,auth,tz,days,cue_time,nudge_time,review,anchor,behavior,minutes,mini,last_done,last_rest,sent,updated,cal_url,agenda_am,agenda_pm)
-      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'{}',?15,?16,?17,?18)
-      ON CONFLICT(endpoint) DO UPDATE SET p256dh=?2,auth=?3,tz=?4,days=?5,cue_time=?6,nudge_time=?7,review=?8,anchor=?9,behavior=?10,minutes=?11,mini=?12,last_done=?13,last_rest=?14,updated=?15,cal_url=?16,agenda_am=?17,agenda_pm=?18`)
-      .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, s.tz, s.days, s.cue_time, s.nudge_time, s.review, s.anchor, s.behavior, s.minutes, s.mini, s.last_done, s.last_rest, Date.now(), s.cal_url, s.agenda_am, s.agenda_pm).run();
+    await env.DB.prepare(`INSERT INTO subs (endpoint,p256dh,auth,tz,days,cue_time,nudge_time,review,anchor,behavior,minutes,mini,last_done,last_rest,sent,updated,cal_url,agenda_am,agenda_pm,ex)
+      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'{}',?15,?16,?17,?18,?19)
+      ON CONFLICT(endpoint) DO UPDATE SET p256dh=?2,auth=?3,tz=?4,days=?5,cue_time=?6,nudge_time=?7,review=?8,anchor=?9,behavior=?10,minutes=?11,mini=?12,last_done=?13,last_rest=?14,updated=?15,cal_url=?16,agenda_am=?17,agenda_pm=?18,ex=?19`)
+      .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, s.tz, s.days, s.cue_time, s.nudge_time, s.review, s.anchor, s.behavior, s.minutes, s.mini, s.last_done, s.last_rest, Date.now(), s.cal_url, s.agenda_am, s.agenda_pm, s.ex).run();
     await env.DB.prepare(`INSERT INTO meta (k,v) VALUES ('origin',?1) ON CONFLICT(k) DO UPDATE SET v=?1`).bind(url.origin).run();
     return json({ ok: true });
   }
@@ -165,6 +171,11 @@ export function duePushes(row, now = new Date()) {
   }
   if (row.cal_url && inWin(row.agenda_am) && sent.am !== L.date) out.push({ key: 'am', agenda: 'today' });
   if (row.cal_url && inWin(row.agenda_pm) && sent.pm !== L.date) out.push({ key: 'pm', agenda: 'tomorrow' });
+  let exList = []; try { exList = JSON.parse(row.ex || '[]'); } catch { }
+  for (const x of exList) {
+    const E = EX_LINKS[x.id]; const key = 'ex_' + x.id;
+    if (E && inWin(x.time) && sent[key] !== L.date) out.push({ key, payload: { kind: 'link', ex: x.id, url: E.url, date: L.date, title: E.title, body: E.body } });
+  }
   if (row.review && L.dow === 0 && inWin('19:00') && sent.review !== L.date)
     out.push({ key: 'review', payload: { kind: 'review', date: L.date, title: '週のふり返りの時間です', body: '3分で今週をふり返り、来週のプランを整えましょう' } });
   return { L, sent, out };
@@ -172,7 +183,7 @@ export function duePushes(row, now = new Date()) {
 
 async function runCron(env, now = new Date()) {
   const keys = await setup(env);
-  const { results } = await env.DB.prepare(`SELECT * FROM subs WHERE cue_time!='' OR nudge_time!='' OR review=1 OR cal_url!=''`).all();
+  const { results } = await env.DB.prepare(`SELECT * FROM subs WHERE cue_time!='' OR nudge_time!='' OR review=1 OR cal_url!='' OR ex!='[]'`).all();
   const originRow = await env.DB.prepare(`SELECT v FROM meta WHERE k='origin'`).first();
   const v = vapid(keys, originRow && originRow.v);
   let sentCount = 0;

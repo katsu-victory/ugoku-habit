@@ -2,8 +2,10 @@
 // - 静的ファイル（public/）の配信
 // - /api/* : 通知の購読・スケジュール更新・実施済みの連絡
 // - 毎分の Cron で、各ユーザーの現地時刻に合わせて Web Push を送信
-// 保存するのは「通知先・時刻設定・きっかけの文言・最後に実施した日付」だけ。運動や体調の記録は受け取らない。
+// 保存するのは「通知先・時刻設定・きっかけの文言・最後に実施した日付」と、希望者のみ「Googleカレンダーの非公開URL」。
+// 運動や体調の記録は受け取らない。カレンダーの中身は保存せず、通知を作るときに読むだけ。
 import { sendPush, generateVapidKeys } from './webpush.js';
+import { eventsOn, isCalendarUrl } from './ical.js';
 
 // 初回アクセス時にテーブルと通知用の鍵を自動で用意する（手作業のセットアップ不要）
 const SCHEMA = [
@@ -14,6 +16,9 @@ let ready = null;
 async function setup(env) {
   if (!ready) ready = (async () => {
     await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
+    for (const col of [`cal_url TEXT NOT NULL DEFAULT ''`, `agenda_am TEXT NOT NULL DEFAULT ''`, `agenda_pm TEXT NOT NULL DEFAULT ''`]) {
+      try { await env.DB.prepare(`ALTER TABLE subs ADD COLUMN ${col}`).run(); } catch { /* 追加済み */ }
+    }
     let row = await env.DB.prepare(`SELECT v FROM meta WHERE k='vapid'`).first();
     if (!row) {
       const k = await generateVapidKeys();
@@ -44,6 +49,9 @@ function cleanSchedule(s = {}) {
     anchor: clip(s.anchor, 60), behavior: clip(s.behavior, 40), minutes: Math.max(0, Math.min(300, Number(s.minutes) || 0)), mini: clip(s.mini, 60),
     last_done: /^\d{4}-\d\d-\d\d$/.test(s.lastDone || '') ? s.lastDone : '',
     last_rest: /^\d{4}-\d\d-\d\d$/.test(s.lastRest || '') ? s.lastRest : '',
+    cal_url: isCalendarUrl(s.calUrl) ? s.calUrl : '',
+    agenda_am: HHMM.test(s.agendaAm || '') ? s.agendaAm : '',
+    agenda_pm: HHMM.test(s.agendaPm || '') ? s.agendaPm : '',
   };
 }
 function validSub(sub) {
@@ -63,10 +71,10 @@ async function handleApi(req, env, url) {
     if (!validSub(body.subscription)) return json({ error: 'bad subscription' }, 400);
     const s = cleanSchedule(body.schedule);
     const sub = body.subscription;
-    await env.DB.prepare(`INSERT INTO subs (endpoint,p256dh,auth,tz,days,cue_time,nudge_time,review,anchor,behavior,minutes,mini,last_done,last_rest,sent,updated)
-      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'{}',?15)
-      ON CONFLICT(endpoint) DO UPDATE SET p256dh=?2,auth=?3,tz=?4,days=?5,cue_time=?6,nudge_time=?7,review=?8,anchor=?9,behavior=?10,minutes=?11,mini=?12,last_done=?13,last_rest=?14,updated=?15`)
-      .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, s.tz, s.days, s.cue_time, s.nudge_time, s.review, s.anchor, s.behavior, s.minutes, s.mini, s.last_done, s.last_rest, Date.now()).run();
+    await env.DB.prepare(`INSERT INTO subs (endpoint,p256dh,auth,tz,days,cue_time,nudge_time,review,anchor,behavior,minutes,mini,last_done,last_rest,sent,updated,cal_url,agenda_am,agenda_pm)
+      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'{}',?15,?16,?17,?18)
+      ON CONFLICT(endpoint) DO UPDATE SET p256dh=?2,auth=?3,tz=?4,days=?5,cue_time=?6,nudge_time=?7,review=?8,anchor=?9,behavior=?10,minutes=?11,mini=?12,last_done=?13,last_rest=?14,updated=?15,cal_url=?16,agenda_am=?17,agenda_pm=?18`)
+      .bind(sub.endpoint, sub.keys.p256dh, sub.keys.auth, s.tz, s.days, s.cue_time, s.nudge_time, s.review, s.anchor, s.behavior, s.minutes, s.mini, s.last_done, s.last_rest, Date.now(), s.cal_url, s.agenda_am, s.agenda_pm).run();
     await env.DB.prepare(`INSERT INTO meta (k,v) VALUES ('origin',?1) ON CONFLICT(k) DO UPDATE SET v=?1`).bind(url.origin).run();
     return json({ ok: true });
   }
@@ -81,6 +89,15 @@ async function handleApi(req, env, url) {
     if (typeof body.endpoint !== 'string') return json({ error: 'endpoint' }, 400);
     await env.DB.prepare('DELETE FROM subs WHERE endpoint=?1').bind(body.endpoint).run();
     return json({ ok: true });
+  }
+  if (path === '/api/calendar-test') { // 入力された非公開URLで予定が読めるか確認（保存はしない）
+    if (!isCalendarUrl(body.calUrl)) return json({ ok: false, error: 'url' }, 400);
+    try {
+      const tz = typeof body.tz === 'string' ? body.tz : 'Asia/Tokyo';
+      const ics = await fetchIcs(body.calUrl);
+      const L = localNow(tz);
+      return json({ ok: true, today: eventsOn(ics, L.date, tz).length, tomorrow: eventsOn(ics, addDay(L.date), tz).length });
+    } catch (e) { return json({ ok: false, error: 'fetch' }, 200); }
   }
   if (path === '/api/test') {
     const row = await env.DB.prepare('SELECT * FROM subs WHERE endpoint=?1').bind(body.endpoint || '').first();
@@ -104,6 +121,23 @@ function localNow(tz, now = new Date()) {
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday'));
   return { date: `${g('year')}-${g('month')}-${g('day')}`, dow: wd, min: Number(g('hour')) * 60 + Number(g('minute')) };
 }
+const addDay = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + 1)).toISOString().slice(0, 10); };
+async function fetchIcs(u) {
+  const r = await fetch(u, { headers: { 'user-agent': 'ugoku-habit' }, cf: { cacheTtl: 300 } });
+  if (!r.ok) throw new Error('ics ' + r.status);
+  return await r.text();
+}
+// 予定通知の本文を作る
+export function agendaPayload(row, events, which, L) {
+  const days = JSON.parse(row.days || '[]');
+  const isTomorrow = which === 'tomorrow';
+  const dow = isTomorrow ? (L.dow + 1) % 7 : L.dow;
+  const lines = events.slice(0, 6).map(e => `${e.hm || '終日'}　${e.title.slice(0, 30)}`);
+  if (events.length > 6) lines.push(`ほか${events.length - 6}件`);
+  if (row.behavior && days.includes(dow)) lines.push(`🏃 ${row.behavior}${row.minutes}分${row.cue_time ? `（${row.cue_time}ごろ）` : ''}`);
+  const head = isTomorrow ? '明日の予定' : '今日の予定';
+  return { kind: 'agenda', date: L.date, title: events.length ? `${head}（${events.length}件）` : `${head}はありません`, body: lines.join('\n') || (isTomorrow ? 'ゆっくり休みましょう' : '動くチャンスの日です') };
+}
 const toMin = t => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
 const WINDOW = 20; // 指定時刻から何分以内なら送るか（Cron の遅延・取りこぼし対策）
 
@@ -120,6 +154,8 @@ export function duePushes(row, now = new Date()) {
     else if (inWin(row.nudge_time) && sent.nudge !== L.date)
       out.push({ key: 'nudge', payload: { kind: 'nudge', date: L.date, title: '今日はまだ記録がありません', body: `ミニ版「${row.mini}」だけでも、連続記録はつながります` } });
   }
+  if (row.cal_url && inWin(row.agenda_am) && sent.am !== L.date) out.push({ key: 'am', agenda: 'today' });
+  if (row.cal_url && inWin(row.agenda_pm) && sent.pm !== L.date) out.push({ key: 'pm', agenda: 'tomorrow' });
   if (row.review && L.dow === 0 && inWin('19:00') && sent.review !== L.date)
     out.push({ key: 'review', payload: { kind: 'review', date: L.date, title: '週のふり返りの時間です', body: '3分で今週をふり返り、来週のプランを整えましょう' } });
   return { L, sent, out };
@@ -127,7 +163,7 @@ export function duePushes(row, now = new Date()) {
 
 async function runCron(env, now = new Date()) {
   const keys = await setup(env);
-  const { results } = await env.DB.prepare(`SELECT * FROM subs WHERE cue_time!='' OR nudge_time!='' OR review=1`).all();
+  const { results } = await env.DB.prepare(`SELECT * FROM subs WHERE cue_time!='' OR nudge_time!='' OR review=1 OR cal_url!=''`).all();
   const originRow = await env.DB.prepare(`SELECT v FROM meta WHERE k='origin'`).first();
   const v = vapid(keys, originRow && originRow.v);
   let sentCount = 0;
@@ -135,6 +171,13 @@ async function runCron(env, now = new Date()) {
     const { L, sent, out } = duePushes(row, now);
     if (!out.length) continue;
     for (const p of out) {
+      if (p.agenda) {
+        try {
+          const ics = await fetchIcs(row.cal_url);
+          const day = p.agenda === 'tomorrow' ? addDay(L.date) : L.date;
+          p.payload = agendaPayload(row, eventsOn(ics, day, row.tz), p.agenda, L);
+        } catch (e) { console.log('calendar fetch failed'); continue; }
+      }
       let st = 0;
       try { st = await sendPush(row, p.payload, v, { topic: p.key }); } catch (e) { console.log('push error', e && e.message); }
       if (st === 404 || st === 410) { await env.DB.prepare('DELETE FROM subs WHERE endpoint=?1').bind(row.endpoint).run(); break; }

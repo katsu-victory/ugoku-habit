@@ -923,7 +923,8 @@ function schedulePayload(){
   const lastDone=Object.keys(S.logs).filter(doneOf).sort().pop()||'';
   const lastRest=Object.keys(S.logs).filter(k=>S.logs[k].status==='rest').sort().pop()||'';
   return{tz:TZ,days:p.days,cue:n.cue,cueTime:n.cueTime||p.time,nudge:n.nudge,nudgeTime:n.nudgeTime,review:n.review,
-    anchor:p.anchor,behavior:p.behavior,minutes:p.minutes,mini:p.mini,type:p.type,lastDone,lastRest};
+    anchor:p.anchor,behavior:p.behavior,minutes:p.minutes,mini:p.mini,type:p.type,lastDone,lastRest,
+    calUrl:n.calUrl||'',agendaAm:n.calUrl&&n.agendaAmOn!==false?(n.agendaAm||'07:00'):'',agendaPm:n.calUrl&&n.agendaPmOn?(n.agendaPm||'21:00'):''};
 }
 function syncSchedule(){
   if(!window.indexedDB)return;
@@ -1056,7 +1057,17 @@ function renderSettings(){
     <label class="switch"><span class="t">未記録のときの声かけ<small>予定日にまだ記録がなければ</small></span><input type="time" id="nNudT" value="${esc(N.nudgeTime)}"><input type="checkbox" id="nNud" ${N.nudge?'checked':''}></label>
     <label class="switch"><span class="t">週のふり返り<small>日曜 19:00</small></span><input type="checkbox" id="nRev" ${N.review?'checked':''}></label>
     <button class="btn sm soft" id="nTest" style="margin-top:10px">テスト通知を送る</button></div>
-    <p class="muted small" style="margin-top:10px">確実に届けたいときは、プランタブの「📅 カレンダーに登録」も併用してください（スマホのカレンダーのアラームで届きます）。</p></div>
+    </div>
+  <div class="card"><div class="sec-title"><span class="ic">📅</span><h2>今日・明日の予定</h2></div>
+    ${!pushOn()?'<p class="small muted">先に上の「通知を使う」をオンにしてください。</p>':N.calUrl?`
+    <p class="small">✅ Googleカレンダーとつながっています</p>
+    <label class="switch"><span class="t">今日の予定<small>運動の予定も一緒に</small></span><input type="time" id="aAmT" value="${esc(N.agendaAm||'07:00')}"><input type="checkbox" id="aAm" ${N.agendaAmOn!==false?'checked':''}></label>
+    <label class="switch"><span class="t">明日の予定</span><input type="time" id="aPmT" value="${esc(N.agendaPm||'21:00')}"><input type="checkbox" id="aPm" ${N.agendaPmOn?'checked':''}></label>
+    <button class="btn ghost sm danger" id="calOff">つながりを解除</button>`:`
+    <p class="small muted">毎朝、Googleカレンダーの今日の予定をお知らせします。</p>
+    <input type="password" id="calUrl" placeholder="iCal形式の非公開URLを貼り付け" autocomplete="off">
+    <button class="btn sm pri" id="calSave" style="margin-top:8px">確認してつなぐ</button>
+    <details class="more"><summary>URLの見つけ方</summary><p class="small">パソコンでGoogleカレンダーを開く → 右上の⚙「設定」→ 左で自分のカレンダーを選ぶ →「カレンダーの統合」→<b>「iCal 形式の非公開URL」</b>をコピー。<br>このURLを知っている人は予定を見られるので、他の人には渡さないでください。</p></details>`}</div>
   ${canInstall()?`<div class="card"><div class="sec-title"><span class="ic">📲</span><h2>ホーム画面に追加</h2></div><p class="small">アプリのようにワンタップで開けて、通知も届きやすくなります。</p><button class="btn sm pri" id="inst">追加する</button></div>`:''}
   <div class="card"><div class="sec-title"><span class="ic">🩺</span><h2>安全チェック</h2></div>
     <p>該当項目：<b>${n}</b> 件（${esc(S.safety.date||'未実施')}）</p>
@@ -1075,6 +1086,16 @@ function renderSettings(){
     if(pushOn()){try{const r=await fetch(API('test'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:S.notif.endpoint})});ok=r.ok;toast(ok?'サーバーから送信しました（数秒で届きます）':'送信に失敗しました。通知をいったんオフ→オンにしてください');return}catch(e){}}
     ok=await notify('テスト通知',`もし「${S.plan.anchor}」なら、${S.plan.behavior}を${S.plan.minutes}分`,'test');toast(ok?'送信しました':'通知を送れませんでした')});
   const ib=$('#inst');ib&&(ib.onclick=installApp);
+  const cs=$('#calSave');cs&&(cs.onclick=async()=>{const u=$('#calUrl').value.trim();
+    if(!/^https:\/\/calendar\.google\.com\/calendar\/ical\/.+\.ics$/.test(u)){toast('「iCal形式の非公開URL」を貼り付けてください');return}
+    cs.disabled=true;cs.textContent='確認中…';
+    try{const r=await fetch(API('calendar-test'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({calUrl:u,tz:TZ})});const j=await r.json();
+      if(!j.ok){toast('予定を読めませんでした。URLを確認してください');cs.disabled=false;cs.textContent='確認してつなぐ';return}
+      S.notif.calUrl=u;S.notif.agendaAmOn=true;S.notif.agendaAm=S.notif.agendaAm||'07:00';save();toast(`つながりました（今日${j.today}件・明日${j.tomorrow}件）`);renderSettings();
+    }catch(e){toast('通信できませんでした');cs.disabled=false;cs.textContent='確認してつなぐ'}});
+  const co=$('#calOff');co&&(co.onclick=()=>{S.notif.calUrl='';save();toast('解除しました');renderSettings()});
+  const bindA=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();toast('更新しました')})};
+  bindA('aAm','agendaAmOn');bindA('aPm','agendaPmOn');bindA('aAmT','agendaAm','value');bindA('aPmT','agendaPm','value');
   $('#resafe').onclick=()=>modal(`<h2>安全チェック</h2>${SAFETY_Q.map(q=>`<label class="check"><input type="checkbox" data-q="${q.id}" ${S.safety.answers[q.id]?'checked':''}>${esc(q.t)}</label>`).join('')}<button class="btn pri block" id="ok" style="margin-top:12px">保存</button>`,(sh,close)=>{sh.querySelector('#ok').onclick=()=>{sh.querySelectorAll('[data-q]').forEach(x=>S.safety.answers[x.dataset.q]=x.checked);S.safety.date=todayStr();if(riskCount()===0)S.safety.clearance=false;save();close();render()}});
   const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()};
   $('#exp').onclick=()=>dl(`habit-backup-${todayStr()}.json`,JSON.stringify(S,null,2),'application/json');

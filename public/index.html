@@ -1059,7 +1059,8 @@ function renderSettings(){
     <button class="btn sm soft" id="nTest" style="margin-top:10px">テスト通知を送る</button></div>
     </div>
   <div class="card"><div class="sec-title"><span class="ic">📅</span><h2>今日・明日の予定</h2></div>
-    ${!pushOn()?'<p class="small muted">先に上の「通知を使う」をオンにしてください。</p>':N.calUrl?`
+    ${!pushOn()?`<div class="note warn small">${!SERVER?'通知サーバーに接続できていません。通信状況を確認して、アプリを開き直してください。':!N.enabled?'上の「通知を使う」をオンにすると、予定のお知らせが届くようになります。':'通知サーバーへの登録がまだです。上の「通知を使う」をいったんオフ→オンにしてください。'}</div>`:''}
+    ${N.calUrl?`
     <p class="small">✅ Googleカレンダーとつながっています</p>
     <label class="switch"><span class="t">今日の予定<small>運動の予定も一緒に</small></span><input type="time" id="aAmT" value="${esc(N.agendaAm||'07:00')}"><input type="checkbox" id="aAm" ${N.agendaAmOn!==false?'checked':''}></label>
     <label class="switch"><span class="t">明日の予定</span><input type="time" id="aPmT" value="${esc(N.agendaPm||'21:00')}"><input type="checkbox" id="aPm" ${N.agendaPmOn?'checked':''}></label>
@@ -1077,7 +1078,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">データはこの端末・このブラウザにのみ保存されています。機種変更や研究データの提出には書き出しを使ってください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">行動変容技法（BCT Taxonomy v1）、COM-Bモデル、実行意図、習慣形成理論にもとづいて設計。医療上の助言の代わりにはなりません。</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-3 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>行動変容技法（BCT Taxonomy v1）、COM-Bモデル、実行意図、習慣形成理論にもとづいて設計。医療上の助言の代わりにはなりません。</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettings()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};

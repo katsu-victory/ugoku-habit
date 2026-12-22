@@ -157,7 +157,9 @@ textarea{min-height:70px;resize:vertical}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:6px}
 
 /* ---------- heatmap ---------- */
-.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.heat{display:grid;grid-template-columns:36px repeat(7,1fr);gap:5px}
+.heat .mo{background:none;aspect-ratio:auto;font-size:13px;font-weight:700;color:var(--brand);justify-content:flex-start}
+.heat div b{font-size:10.5px;letter-spacing:-.03em}
 .heat div{aspect-ratio:1;border-radius:8px;background:var(--empty);font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
 .heat .full{background:var(--brand);color:#fff}
 .heat .mini{background:var(--mini);color:#fff}
@@ -760,12 +762,15 @@ function renderProgress(){
     svg+=`<text x="${x+bw*.3}" y="${H-7}" text-anchor="middle" style="${cur?'font-weight:700;fill:var(--ink)':''}">${cur?'今週':`${w.s.getMonth()+1}/${w.s.getDate()}`}</text>`;
     if(w.min)svg+=`<text x="${x+bw*.3}" y="${y(w.min)-5}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">${w.min}</text>`;});
   svg+=`<line x1="${pl}" x2="${W}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${pl-3}" y="${y(goal)+3}" text-anchor="end" style="fill:var(--warn);font-weight:700">目標</text></svg>`;
-  let heat=`<div class="heat">${['月','火','水','木','金','土','日'].map(d=>`<div class="wd">${d}</div>`).join('')}`;
-  const hs=addDays(ws,-7*11);
-  for(let i=0;i<84;i++){const d=addDays(hs,i),s=ymd(d),l=S.logs[s];
+  let heat=`<div class="heat"><div class="wd"></div>${['月','火','水','木','金','土','日'].map(d=>`<div class="wd">${d}</div>`).join('')}`;
+  let prevM=-1;
+  for(let wk=0;wk<12;wk++){const st=addDays(ws,-7*wk);const m=addDays(st,6).getMonth();
+    heat+=`<div class="mo">${m!==prevM?`${m+1}月`:''}</div>`;prevM=m;
+    for(let k=0;k<7;k++){const d=addDays(st,k),s=ymd(d),l=S.logs[s];
     let c='';if(l&&l.status==='full')c='full';else if(l&&l.status==='mini')c='mini';else if(!isPlanned(d))c='rest';
     const out=d>now||d<parse(S.created);if(out&&!l)c='rest';
-    heat+=`<div class="${c} ${s===todayStr()?'today':''}" title="${s}" style="${out?'opacity:.3':''}">${d.getDate()}</div>`}
+    const lab=d.getDate()===1?`<b>${d.getMonth()+1}/1</b>`:d.getDate();
+    heat+=`<div class="${c} ${s===todayStr()?'today':''}" title="${s}" style="${out?'opacity:.3':''}">${lab}</div>`}}
   heat+='</div>';
   const moods=Object.values(S.logs).filter(l=>l.moodBefore&&l.moodAfter);
   const up=moods.filter(l=>l.moodAfter>l.moodBefore).length;
@@ -775,11 +780,11 @@ function renderProgress(){
   const ch=chain();
   let pd=0,pdDone=0;for(let i=1;i<=28;i++){const d=addDays(now,-i);if(d<parse(S.created))break;if(isPlanned(d)){pd++;if(doneOf(ymd(d)))pdDone++}}
   const rate=pd?Math.round(pdDone/pd*100):null;
-  let h=`<div class="card"><div class="sec-title"><span class="ic">🏔️</span><h2>これまでの積み重ね</h2></div><div class="stat">
+  let h=`<div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>12週間カレンダー</h2><span class="muted small" style="margin-left:auto">新しい週が上</span></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span></div></div>
+  <div class="card"><div class="sec-title"><span class="ic">🏔️</span><h2>これまでの積み重ね</h2></div><div class="stat">
     <div><b>${tot.length}</b><span>実施回数</span></div><div><b>${totalMin}</b><span>合計（分）</span></div><div><b>${rate===null?'—':rate+'%'}</b><span>予定日の実施率</span></div></div>
     ${ch.forgiven?`<p class="muted small" style="margin-top:10px">連続${ch.count}回のうち、単発のお休み${ch.forgiven}回は「2回続けて休まない」ルールで許容されています。</p>`:''}</div>
-  <div class="card"><div class="sec-title"><span class="ic">📊</span><h2>週ごとの運動時間</h2></div>${svg}</div>
-  <div class="card"><div class="sec-title"><span class="ic">🗓️</span><h2>12週間カレンダー</h2></div>${heat}<div class="legend"><span><i style="background:var(--brand)"></i>プランどおり</span><span><i style="background:var(--mini)"></i>ミニ版</span><span><i style="background:var(--empty)"></i>予定日・未実施</span><span><i style="border:1.5px dashed var(--line)"></i>予定外</span></div></div>`;
+  <div class="card"><div class="sec-title"><span class="ic">📊</span><h2>週ごとの運動時間</h2></div>${svg}</div>`;
   if(moods.length)h+=`<div class="card"><div class="sec-title"><span class="ic">😊</span><h2>運動と気分</h2></div><p>気分を記録した${moods.length}回のうち <b>${up}回</b> で、運動後に気分が上がりました（平均 ${avgDelta>=0?'+':''}${avgDelta.toFixed(1)}）。</p></div>`;
   if(S.wins.length)h+=`<div class="card"><div class="sec-title"><span class="ic">💡</span><h2>成功のコツ集</h2></div>${S.wins.slice(-8).reverse().map(w=>`<div class="note small" style="margin:6px 0"><b>${esc(w.date.slice(5).replace('-','/'))}</b>　${esc(w.text)}</div>`).join('')}</div>`;
   $('#app').innerHTML=h;
@@ -1100,7 +1105,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-5 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.22-6 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettings()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d6b5c">
+<meta name="theme-color" content="#3b5bdb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,18 +16,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
 :root{
-  --bg:#f4f6f3; --surface:#ffffff; --surface2:#eef2ee; --ink:#14201c; --sub:#62706b; --line:#e2e8e3;
-  --brand:#0d6b5c; --brand2:#2fa37c; --lime:#c7f06b; --brandSoft:#e3f3ec;
+  --bg:#f5f6f8; --surface:#ffffff; --surface2:#f0f2f6; --ink:#1a1d26; --sub:#5f6675; --line:#e3e6ec;
+  --brand:#3b5bdb; --brand2:#5c7cfa; --lime:#ffb020; --brandSoft:#e8edfd;
   --warn:#c2620f; --warnSoft:#fdf1e4; --bad:#c43a2f; --badSoft:#fdebe9;
-  --mini:#8fd1b2; --empty:#e6ebe7;
-  --r:22px; --shadow:0 1px 2px rgba(16,40,30,.04),0 8px 24px rgba(16,40,30,.06);
-  --heroA:#0d6b5c; --heroB:#1f9a74;
+  --mini:#ffd78a; --empty:#e8ebf0;
+  --r:22px; --shadow:0 1px 2px rgba(20,30,60,.04),0 8px 24px rgba(20,30,60,.06);
+  --heroA:#1f2d6b; --heroB:#3b5bdb;
   --round:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#0e1412;--surface:#17201d;--surface2:#1e2925;--ink:#e9f0ec;--sub:#97a8a1;--line:#26332e;
-    --brand:#3cc597;--brand2:#2fa37c;--brandSoft:#18352b;--warn:#f2a463;--warnSoft:#33261a;--bad:#f2867c;--badSoft:#3a1f1c;
-    --mini:#2e7d60;--empty:#22302b;--shadow:none;--heroA:#0b4d42;--heroB:#137059}
+  :root{--bg:#0f1117;--surface:#181b23;--surface2:#20242e;--ink:#e8eaf0;--sub:#9aa1b0;--line:#2a2f3a;
+    --brand:#8197ff;--brand2:#4c6ef5;--brandSoft:#1f2747;--warn:#f2a463;--warnSoft:#33261a;--bad:#f2867c;--badSoft:#3a1f1c;
+    --mini:#8a6a20;--empty:#252a35;--shadow:none;--heroA:#18224f;--heroB:#2f47b0}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -69,8 +69,8 @@ main{padding-top:8px}
 
 /* ---------- hero ---------- */
 .hero{position:relative;overflow:hidden;border-radius:28px;padding:20px;color:#fff;margin-bottom:14px;
-  background:radial-gradient(120% 140% at 100% 0%,rgba(199,240,107,.35) 0%,transparent 45%),linear-gradient(140deg,var(--heroA),var(--heroB));
-  box-shadow:0 14px 34px -14px rgba(13,107,92,.55)}
+  background:radial-gradient(120% 140% at 100% 0%,rgba(255,255,255,.14) 0%,transparent 45%),linear-gradient(140deg,var(--heroA),var(--heroB));
+  box-shadow:0 14px 34px -14px rgba(59,91,219,.55)}
 .hero:after{content:"";position:absolute;right:-60px;bottom:-80px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.06)}
 .hero .greet{font-family:var(--round);font-weight:700;font-size:20px}
 .hero .date{opacity:.8;font-size:13px}
@@ -88,7 +88,7 @@ main{padding-top:8px}
 .dots{display:flex;gap:5px;margin:8px 0 10px}
 .dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.18);display:block}
 .dots i.f{background:var(--lime)}
-.dots i.m{background:rgba(199,240,107,.55)}
+.dots i.m{background:rgba(255,176,32,.55)}
 .dots i.x{background:transparent;border:2px solid rgba(255,255,255,.35)}
 .hsub{font-size:12px;opacity:.85}
 .strength{display:inline-flex;gap:4px;align-items:center;font-size:12px;background:rgba(255,255,255,.14);padding:3px 10px;border-radius:999px}
@@ -104,7 +104,7 @@ main{padding-top:8px}
 /* ---------- buttons ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px;border-radius:14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .08s}
 .btn:active{transform:scale(.97)}
-.btn.pri{background:linear-gradient(135deg,var(--brand),var(--brand2));border:0;color:#fff;box-shadow:0 8px 18px -8px rgba(13,107,92,.7)}
+.btn.pri{background:linear-gradient(135deg,var(--brand),var(--brand2));border:0;color:#fff;box-shadow:0 8px 18px -8px rgba(59,91,219,.7)}
 .btn.soft{background:var(--brandSoft);border-color:transparent;color:var(--brand)}
 .btn.ghost{background:none;border-color:transparent;color:var(--sub);font-weight:500}
 .btn.sm{padding:6px 12px;font-size:13px;border-radius:11px}
@@ -188,7 +188,7 @@ svg text{fill:var(--sub);font-size:10px}
 .ob h1{font-size:25px;line-height:1.35;margin:0 0 8px;font-weight:900}
 .ob .lead{color:var(--sub);margin-bottom:16px}
 .welcome{text-align:center;padding-top:7vh}
-.welcome .logo{width:96px;height:96px;border-radius:28px;margin:0 auto 18px;box-shadow:0 18px 40px -16px rgba(13,107,92,.7);display:block}
+.welcome .logo{width:96px;height:96px;border-radius:28px;margin:0 auto 18px;box-shadow:0 18px 40px -16px rgba(59,91,219,.7);display:block}
 .welcome h1{font-size:30px}
 .feat{display:grid;gap:10px;margin:22px 0;text-align:left}
 .feat div{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);font-size:14px}
@@ -199,7 +199,7 @@ svg text{fill:var(--sub);font-size:10px}
 /* ---------- sheets / toast ---------- */
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:14px;z-index:60;opacity:0;transition:all .25s;pointer-events:none;max-width:90%;font-weight:600}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.modal{position:fixed;inset:0;background:rgba(8,20,16,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.modal{position:fixed;inset:0;background:rgba(10,14,30,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 .modal .sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1)}
 .modal .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 @media(min-width:620px){.modal{align-items:center}.modal .sheet{border-radius:26px}}
@@ -220,9 +220,9 @@ svg text{fill:var(--sub);font-size:10px}
 .ring.sm{width:108px;height:108px}.ring.sm .center b{font-size:28px}
 .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
 .wk div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;opacity:.85}
-.wk i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;background:rgba(255,255,255,.12);color:#14201c}
+.wk i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;background:rgba(255,255,255,.12);color:#1a1d26}
 .wk .p i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
-.wk .f i{background:var(--lime)}.wk .m i{background:rgba(199,240,107,.55);font-size:11px}
+.wk .f i{background:var(--lime)}.wk .m i{background:rgba(255,176,32,.55);font-size:11px}
 .wk .r i{background:rgba(255,255,255,.25);color:#fff}.wk .x i{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
 .wk .t span{font-weight:900;opacity:1}.wk .t i{outline:2px solid #fff;outline-offset:2px}
 .card.go{text-align:center;padding:22px 18px 14px}
@@ -245,7 +245,7 @@ details.more summary::-webkit-details-marker{display:none}details.more summary:b
 </head>
 <body>
 <header class="topbar hide" id="topbar"><div class="wrap">
-  <svg class="brandmark" viewBox="0 0 512 512"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d6b5c"/><stop offset="1" stop-color="#2fa37c"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm)"/><circle cx="256" cy="256" r="150" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="34"/><path d="M256 106a150 150 0 0 1 142 102" fill="none" stroke="#d9f99d" stroke-width="34" stroke-linecap="round"/><path d="M196 262l44 44 84-96" fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg class="brandmark" viewBox="0 0 512 512"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5bdb"/><stop offset="1" stop-color="#5c7cfa"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm)"/><circle cx="256" cy="256" r="150" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="34"/><path d="M256 106a150 150 0 0 1 142 102" fill="none" stroke="#ffc247" stroke-width="34" stroke-linecap="round"/><path d="M196 262l44 44 84-96" fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div class="title" id="pageTitle">うごく習慣ラボ</div>
   <span class="pill" id="phaseBadge"></span>
 </div></header>
@@ -412,7 +412,7 @@ function modal(html,onMount){
 function confetti(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const c=document.createElement('div');c.className='confetti';
-  const cols=['#0d6b5c','#2fa37c','#c7f06b','#ffd166','#7dd3c0','#f4a261'];
+  const cols=['#3b5bdb','#5c7cfa','#ffb020','#ffd166','#91a7ff','#f4a261'];
   for(let i=0;i<46;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'vw';p.style.background=cols[i%cols.length];
     p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--rot',(Math.random()*900-450)+'deg');
     p.style.animationDelay=(Math.random()*.25)+'s';p.style.animationDuration=(1.2+Math.random()*.9)+'s';c.appendChild(p)}
@@ -562,7 +562,7 @@ function renderToday(){
     <div class="hero-top"><span class="date">${d.getMonth()+1}/${d.getDate()}（${DOW[d.getDay()]}）</span>${ch.count?`<span class="flame">🔥 ${ch.count}<small>回連続</small></span>`:''}</div>
     <div class="hero-main">
       <div class="ring sm"><svg width="108" height="108" viewBox="0 0 108 108">
-        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9ffb8"/><stop offset="1" stop-color="#c7f06b"/></linearGradient></defs>
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>
         <circle cx="54" cy="54" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="11"/>
         <circle id="ringArc" cx="54" cy="54" r="${R}" fill="none" stroke="url(#rg)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
       </svg><div class="center"><b>${w.min}</b><span>/${p.weeklyGoal}分</span></div></div>

@@ -377,6 +377,22 @@ input[type=time].tp-src{display:none!important}
 .exbtn{gap:12px!important}
 body.t5 .ag-l:nth-of-type(n+3){display:none}body.t5 .cond span{display:none}body.t5 .go-sub{margin-top:6px}body.t5 .card.go .links{margin-top:0}
 body.t6 .wk span{display:none}body.t6 .ring.sm,body.t6 .ring.sm svg{width:70px!important;height:70px!important}body.t6 .hero-top{margin-bottom:-4px}
+
+/* 時計の文字盤 */
+.cp-sheet{padding-bottom:12px}
+.cp-head{display:flex;justify-content:center;align-items:center;gap:6px;margin:4px 0 10px;font-size:44px;font-weight:700;color:var(--sub)}
+.cp-head button{font:inherit;font-size:48px;border:0;border-radius:14px;padding:4px 14px;background:var(--empty);color:var(--ink);cursor:pointer}
+.cp-head button.on{background:var(--brandSoft);color:var(--brand)}
+.cp-dial{width:min(300px,100%);margin:0 auto;touch-action:none;user-select:none}
+.cp-dial svg{width:100%;height:auto;display:block}
+.cp-dial .face{fill:var(--surface2)}.cp-dial .hand{stroke:var(--brand);stroke-width:2}.cp-dial .dot{fill:var(--brand)}.cp-dial .knob{fill:var(--brand)}
+.cp-dial text{font-size:18px;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+.cp-dial text.in{font-size:15px;fill:var(--sub)}
+.cp-dial text.on{fill:#fff;font-weight:700}
+.cp-btns{display:flex;align-items:center;gap:4px;margin-top:14px}
+.cp-btns span{flex:1}
+.cp-btns button{font:inherit;font-size:17px;font-weight:700;color:var(--brand);background:none;border:0;padding:10px 10px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.cp-btns button:active{background:var(--brandSoft)}
 </style>
 </head>
 <body>
@@ -549,15 +565,45 @@ function upgradeTimes(root){(root||document).querySelectorAll('input[type=time]:
   const show=()=>{b.textContent=inp.value||'--:--'};show();inp.addEventListener('change',show);inp.addEventListener('input',show);
   b.onclick=e=>{e.preventDefault();e.stopPropagation();timePicker(inp.value,v=>{inp.value=v;show();inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))})};
   inp.after(b)})}
-function timePicker(val,done){let [h,m]=(val||'07:00').split(':').map(Number);m=Math.round(m/5)*5%60;
-  const H=[...Array(24).keys()],M=[0,5,10,15,20,25,30,35,40,45,50,55],p2=n=>String(n).padStart(2,'0');
-  modal(`<h2>時刻を選ぶ</h2><div class="tp-now" id="tpNow"></div><p class="tp-h">時</p><div class="tp-grid" id="tpH">${H.map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>
-   <p class="tp-h">分</p><div class="tp-grid" id="tpM">${M.map(x=>`<button data-m="${x}">${p2(x)}</button>`).join('')}</div>
-   <button class="btn pri block" id="tpOk" style="margin-top:14px;padding:14px">決定</button>`,(sh,close)=>{
-    const paint=()=>{sh.querySelector('#tpNow').textContent=`${p2(h)}:${p2(m)}`;sh.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));sh.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===m))};paint();
-    sh.querySelector('#tpH').onclick=e=>{const b=e.target.closest('button');if(b){h=+b.dataset.h;paint()}};
-    sh.querySelector('#tpM').onclick=e=>{const b=e.target.closest('button');if(b){m=+b.dataset.m;paint()}};
-    sh.querySelector('#tpOk').onclick=()=>{close();done(`${p2(h)}:${p2(m)}`)}});
+function timePicker(val,done){
+  // Androidの時刻選び（時計の文字盤）と同じ操作を、アプリの中で再現。下に「削除・キャンセル・設定」
+  let [h,m]=(val||'07:00').split(':').map(Number);if(isNaN(h))h=7;if(isNaN(m))m=0;let mode='h';
+  const p2=n=>String(n).padStart(2,'0');
+  modal(`<div class="cp-head"><button type="button" id="cpH"></button><span>:</span><button type="button" id="cpM"></button></div>
+    <div class="cp-dial" id="cpDial"></div>
+    <div class="cp-btns"><button type="button" id="cpDel">削除</button><span></span><button type="button" id="cpCan">キャンセル</button><button type="button" id="cpOk">設定</button></div>`,(sh,close)=>{
+    sh.classList.add('cp-sheet');
+    const D=sh.querySelector('#cpDial'),R=130,C=150;
+    const pos=(i,n,r)=>{const a=(i/n)*2*Math.PI-Math.PI/2;return[C+r*Math.cos(a),C+r*Math.sin(a)]};
+    const paint=()=>{
+      sh.querySelector('#cpH').textContent=p2(h);sh.querySelector('#cpM').textContent=p2(m);
+      sh.querySelector('#cpH').classList.toggle('on',mode==='h');sh.querySelector('#cpM').classList.toggle('on',mode==='m');
+      let sel,sr,labels='';
+      if(mode==='h'){
+        for(let i=1;i<=12;i++){const[x,y]=pos(i%12,12,R-22);labels+=`<text x="${x}" y="${y}" class="${h===i?'on':''}">${i}</text>`}
+        for(let i=13;i<=24;i++){const v=i%24,[x,y]=pos(i%12,12,R-66);labels+=`<text x="${x}" y="${y}" class="in ${h===v?'on':''}">${p2(v)}</text>`}
+        const inner=h===0||h>12;sel=pos(h%12,12,inner?R-66:R-22);sr=inner?R-66:R-22;
+      }else{
+        for(let i=0;i<60;i+=5){const[x,y]=pos(i,60,R-22);labels+=`<text x="${x}" y="${y}" class="${m===i?'on':''}">${p2(i)}</text>`}
+        sel=pos(m,60,R-22);
+      }
+      D.innerHTML=`<svg viewBox="0 0 300 300"><circle cx="${C}" cy="${C}" r="${R+12}" class="face"/><line x1="${C}" y1="${C}" x2="${sel[0]}" y2="${sel[1]}" class="hand"/><circle cx="${C}" cy="${C}" r="4" class="dot"/><circle cx="${sel[0]}" cy="${sel[1]}" r="21" class="knob"/>${labels}</svg>`;
+    };
+    const pick=(e,end)=>{const r=D.getBoundingClientRect(),k=300/r.width,x=(e.clientX-r.left)*k-C,y=(e.clientY-r.top)*k-C;
+      let ang=Math.atan2(y,x)+Math.PI/2;if(ang<0)ang+=2*Math.PI;const dist=Math.hypot(x,y);
+      if(mode==='h'){let v=Math.round(ang/(2*Math.PI)*12)%12;const inner=dist<R-44;h=inner?(v===0?0:v+12):(v===0?12:v)}
+      else m=Math.round(ang/(2*Math.PI)*60)%60;
+      paint();if(end&&mode==='h'){mode='m';setTimeout(paint,150)}};
+    let drag=false;
+    D.onpointerdown=e=>{drag=true;D.setPointerCapture(e.pointerId);pick(e,false)};
+    D.onpointermove=e=>{if(drag)pick(e,false)};
+    D.onpointerup=e=>{if(!drag)return;drag=false;pick(e,true)};
+    sh.querySelector('#cpH').onclick=()=>{mode='h';paint()};sh.querySelector('#cpM').onclick=()=>{mode='m';paint()};
+    sh.querySelector('#cpCan').onclick=close;
+    sh.querySelector('#cpDel').onclick=()=>{close();done('')};
+    sh.querySelector('#cpOk').onclick=()=>{close();done(`${p2(h)}:${p2(m)}`)};
+    paint();
+  });
 }
 new MutationObserver(()=>upgradeTimes()).observe(document.documentElement,{childList:true,subtree:true});
 function modal(html,onMount){
@@ -1280,7 +1326,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-6 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-7 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettingsPage()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};

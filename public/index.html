@@ -488,8 +488,20 @@ function bindScales(root,obj){
       obj[el.dataset.scale]=Number(b.dataset.v);});
   });
 }
+/* ---------- 端末の「戻る」ボタン対応：開いた画面（シート・項目）を「層」として履歴に積む ---------- */
+const layers=[];let skipPop=0;
+function pushLayer(close){const L={close};layers.push(L);history.pushState({tab,layer:layers.length},'');return L}
+function dropLayer(L){const i=layers.indexOf(L);if(i<0)return;layers.splice(i,1);
+  if(history.state&&history.state.layer){skipPop++;history.back()}}
+addEventListener('popstate',e=>{
+  if(skipPop){skipPop--;return}
+  if(layers.length){const L=layers.pop();L.close();return}
+  const t=(e.state&&e.state.tab)||'today';if(t!==tab)go(t,true);
+});
 function modal(html,onMount){
   const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet"><div class="grab"></div>${html}</div>`;
+  let byBack=false;const L=pushLayer(()=>{byBack=true;m.remove()});
+  m.remove=function(){if(!this.isConnected)return;Element.prototype.remove.call(this);if(!byBack)dropLayer(L)};
   m.addEventListener('click',e=>{if(e.target===m)m.remove()});
   document.body.appendChild(m);onMount&&onMount(m.querySelector('.sheet'),()=>m.remove());return m;
 }
@@ -1165,7 +1177,10 @@ function foldCards(root){if(!root)return;
   root.querySelectorAll(':scope > .card').forEach(c=>{const h=c.querySelector(':scope > .sec-title');if(!h)return;
     const k=h.textContent.trim();c.classList.add('fold');c.classList.toggle('open',OPEN.has(k));
     h.setAttribute('role','button');h.tabIndex=0;
-    h.onclick=()=>{const o=!c.classList.contains('open');c.classList.toggle('open',o);o?OPEN.add(k):OPEN.delete(k)}})}
+    h.onclick=()=>{const o=!c.classList.contains('open');c.classList.toggle('open',o);
+      if(o){OPEN.add(k);FOLDL[k]=pushLayer(()=>{OPEN.delete(k);delete FOLDL[k];document.querySelectorAll('.card.fold').forEach(x=>{const hh=x.querySelector(':scope > .sec-title');if(hh&&hh.textContent.trim()===k)x.classList.remove('open')})})}
+      else{OPEN.delete(k);if(FOLDL[k]){dropLayer(FOLDL[k]);delete FOLDL[k]}}}})}
+const FOLDL={};
 function renderSettingsPage(){renderSettings();$('#app').insertAdjacentHTML('afterbegin','<h3 class="set-h">プラン</h3><div id="planHost"></div><h3 class="set-h">通知・その他</h3>');renderPlan();foldCards($('#app'))}
 function renderSettings(){
   const n=riskCount(),N=S.notif,env=notifEnv();
@@ -1204,7 +1219,7 @@ function renderSettings(){
   <div class="card"><div class="sec-title"><span class="ic">💾</span><h2>データ</h2></div><p class="muted small">記録はこのスマホの中だけ。機種変更のときは書き出してください。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="exp">JSONで書き出し</button><button class="btn sm" id="csv">CSVで書き出し</button><label class="btn sm" style="margin:0;color:var(--ink)">読み込み<input type="file" id="imp" accept=".json" class="hide"></label></div></div>
   <div class="card"><div class="sec-title"><span class="ic">⚠️</span><h2>リセット</h2></div><button class="btn sm danger" id="reset">すべてのデータを消去</button></div>
-  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-3 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
+  <p class="muted small" style="text-align:center;padding:0 10px">バージョン 2026.12.23-4 ・ サーバー：${SERVER?'接続OK':'未接続'}${pushOn()?'・登録済み':''}<br>医療上の助言の代わりにはなりません</p>`;
   const c=$('#clr');c&&(c.onchange=()=>{S.safety.clearance=c.checked;save();toast('更新しました')});
   $('#nEn').onchange=async e=>{if(e.target.checked){const ok=await turnOnNotif();if(!ok)e.target.checked=false}else{await turnOffNotif()}renderSettingsPage()};
   const bindN=(id,key,prop='checked')=>{const el=$('#'+id);el&&(el.onchange=()=>{S.notif[key]=el[prop];save();scheduleLocal();toast('更新しました')})};
@@ -1268,7 +1283,12 @@ function renderEx(){
 
 /* ---------- ルーティング ---------- */
 const TITLES={today:'うごく習慣ラボ',ex:'運動',progress:'記録',settings:'設定'};
-function go(t){if(t==='plan'||t==='habit')t='settings';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();window.scrollTo(0,0)}
+function go(t,fromPop){if(t==='plan'||t==='habit')t='settings';
+  if(!fromPop&&t!==tab){const n=layers.length;layers.length=0;document.querySelectorAll('.modal').forEach(m=>Element.prototype.remove.call(m));
+    if(tab==='today')history.pushState({tab:t},'');
+    else if(t==='today'&&history.state&&history.state.tab&&history.state.tab!=='today'){skipPop++;history.go(-(n+1))}
+    else history.replaceState({tab:t},'');}
+  tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));render();window.scrollTo(0,0)}
 function render(){
   if(!S.onboarded)return renderOnboarding();
   $('#nav').classList.remove('hide');$('#topbar').classList.remove('hide');
@@ -1287,7 +1307,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.onboard
   syncSchedule();scheduleLocal();
   if(S.onboarded&&tab==='today'&&!document.querySelector('.modal'))render();
   const act=new URLSearchParams(location.search).get('do');
-  if(act){history.replaceState(null,'',location.pathname);handleAction(act)}
+  if(act){history.replaceState({tab:'today'},'',location.pathname);handleAction(act)}else history.replaceState({tab:'today'},'');
 })();
 </script>
 </body>
